@@ -73,6 +73,12 @@
       "line": 15,
       "title": "12. One command per target",
       "description": "👀 **Look here.** eve has no environment variable for the eval target: it tests the agent on your laptop unless you pass `--url`. So the target lives in two npm scripts instead.\n\n**Run:**\n- `npm run eval:core` → the 6 core briefs against the agent on your laptop (eve starts it)\n- `npm run eval:live` → the same briefs against the deployed agent on Vercel\n\nBoth upload to Braintrust when `BRAINTRUST_API_KEY` is in `.env`, and `npm run view` shows the newest run either way.\n\n**Evals idea:** run the same eval against local and live. A gap between the two means the deployment differs from what you tested."
+    },
+    {
+      "file": "agent/instrumentation/braintrust.ts",
+      "line": 12,
+      "title": "13. STEP 14: trace every session in Braintrust",
+      "description": "👀 **Look here.** Evals give you scores. Traces show what happened inside each answer: every model call, tokens in and out, cost, and latency. This file is eve's official Braintrust instrumentation (`eve add instrumentation/braintrust`). It sends each agent session to the Braintrust project `naming-agent`, the same project the eval results go to. It switches off when there is no `BRAINTRUST_API_KEY`, so the agent still starts without one.\n\n**Where to look:** Braintrust → naming-agent → **Logs** shows traces with cost and tokens. **Experiments** shows eval runs, and each eval row links back to its trace.\n\n**Evals idea:** a score tells you what happened. The trace tells you why, and what it cost."
     }
   ]
 }
