@@ -55,6 +55,12 @@
       "line": 1,
       "title": "9. Persona and rules are parked",
       "description": "👀 **Look here.** eve tests one agent per run, so the 4-column grid becomes an eve **workspace**: one folder per variant. That's the next step, once v0 works.\n\n**Run order (you run these):**\n1. `npx eve info` → lists the files eve found, no model call\n2. `npx eve eval core` → the 6 core briefs"
+    },
+    {
+      "file": "scripts/view-evals.mjs",
+      "line": 1,
+      "title": "10. STEP 8: see a run in the browser",
+      "description": "👀 **Look here.** eve has no local results page. It prints a summary and writes files under `.eve/evals/<time>/` (or uploads to Braintrust or Datadog, which need accounts). This script turns the newest run into one HTML page: one row per brief, one column per check, the agent's answer underneath, averages at the bottom.\n\n**Run:** `npm run view` after `npx eve eval core`.\n\n**Evals idea:** never trust a score you can't trace back to the answers behind it."
     }
   ]
 }

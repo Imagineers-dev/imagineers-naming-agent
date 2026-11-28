@@ -12,7 +12,8 @@
     "dev": "eve dev",
     "eval": "eve eval",
     "start": "eve start",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "view": "node scripts/view-evals.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",
