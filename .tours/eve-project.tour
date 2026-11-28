@@ -28,27 +28,27 @@
     },
     {
       "file": "evals/core.eval.ts",
-      "line": 19,
+      "line": 22,
       "title": "5. STEP 7: read the answer the eve 1.5 way",
       "description": "👀 **Look here.** The docs we read (eve 0.65) called the answer `turn.message`. The installed eve is 1.5, where it's `turn.reply` and can be empty. The type check caught this before any eval ran.\n\n**Evals idea:** check the harness itself (types, `eve info`) before you spend money on model calls."
     },
     {
-      "file": "evals/core.eval.ts",
-      "line": 24,
+      "file": "evals/graders/code/names-found.ts",
+      "line": 1,
       "title": "6. STEP 4: a gate",
       "description": "👀 **Look here.** If no names can be found, the case fails outright. **Gate** = must pass."
     },
     {
-      "file": "evals/core.eval.ts",
-      "line": 27,
+      "file": "evals/graders/code/one-word.ts",
+      "line": 1,
       "title": "7. STEP 5: the code grader, as a soft score",
       "description": "👀 **Look here.** Same one-word rule as the old `graders/single_word.mjs`. It's **soft**: recorded as a score, not a failure. `--strict` turns soft misses into failures, e.g. for CI.\n\n**Evals idea:** decide per check whether it's a gate (must pass) or a metric (track and compare)."
     },
     {
-      "file": "evals/core.eval.ts",
-      "line": 33,
+      "file": "evals/graders/llm-judge/coined-word.ts",
+      "line": 1,
       "title": "8. STEP 6: the LLM judge",
-      "description": "👀 **Look here.** Same rubric as `flows_as_one_word`. eve's judge returns a 0 to 1 score; `.atLeast(0.5)` is the pass bar."
+      "description": "👀 **Look here.** The judge reads its criteria from `evals/rubrics/coined-word.md`. Same meaning as the old `flows_as_one_word` rubric, now scored as `coined_word`. eve's judge returns a 0 to 1 score, and `.atLeast(0.5)` is the pass bar."
     },
     {
       "file": "ablations/README.md",
@@ -85,6 +85,18 @@
       "line": 24,
       "title": "14. STEP 15: cost and calls in the experiment",
       "description": "👀 **Look here.** eve's built-in Braintrust reporter logs one flat row per eval: scores and a few counts. That leaves Braintrust's experiment view without LLM calls, tool calls, tokens or cost. But eve gives every reporter the session's full event stream. This reporter replays it as spans inside each row: one `llm` span per model call (model and tokens) and one `tool` span per tool call. Braintrust then counts them and prices the tokens.\n\n**Where to look:** Braintrust → naming-agent → Experiments. The columns now include LLM calls, Tool calls, Tokens, Estimated cost and Duration next to the scores. Open a row to see its spans.\n\n**Evals idea:** judge a change by its score, its cost and its behaviour together. A better score that costs 3x is a different trade-off."
+    },
+    {
+      "file": "evals/graders/llm-judge/coined-word.ts",
+      "line": 5,
+      "title": "15. STEP 16: evals as a test suite",
+      "description": "👀 **Look here.** The evals are laid out like a test suite:\n- `evals/core.eval.ts` only wires each brief to the graders, so the ids stay `core/0000`…`core/0005`\n- `evals/data/` holds the briefs\n- `evals/graders/code/` holds deterministic checks: `names-found.ts`, `one-word.ts`\n- `evals/graders/llm-judge/` holds model-graded checks: `coined-word.ts`\n- `evals/rubrics/` holds the criteria: `coined-word.md`\n\n**Naming convention:** a rubric is named after one quality, as a kebab-case noun. A judge is named after its rubric, and a code grader after its check. The score name is the file name in snake_case: `names_found`, `one_word`, `coined_word`. So `flows_as_one_word` is now `coined_word`.\n\n**Run:** `npx eve info`, then `npm run eval:core`.\n\n**Evals idea:** rubrics are data shared by judges. Change the criteria in the `.md` file and the diff shows exactly what changed in what you measure."
+    },
+    {
+      "file": "evals/rubrics/coined-word.md",
+      "line": 1,
+      "title": "16. The rubric is data",
+      "description": "👀 **Look here.** Line 1 defines the quality in one sentence. Below it is a 0 to 1 scale with anchors. The criteria are unchanged from the old inline judge text; only the location and the name moved. Any judge can load this file with `loadRubric(\"coined-word\")`."
     }
   ]
 }
