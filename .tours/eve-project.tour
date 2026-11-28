@@ -66,7 +66,7 @@
       "file": "evals/evals.config.ts",
       "line": 9,
       "title": "11. STEP 13: ship every run to Braintrust",
-      "description": "👀 **Look here.** eve runs and scores the evals itself; a **reporter** only sends the results somewhere. `braintrustReporter` uploads each run as one Braintrust **experiment**: every brief, the agent's answer and all four scores (gates show up as `gate:succeeded`, `gate:names_found`). It only switches on when `BRAINTRUST_API_KEY` is in `.env`, so nothing changes until you add the key.\n\n**Run:** add `BRAINTRUST_API_KEY=...` to `.env`, then `npx eve eval core`. The run appears in Braintrust under the project `naming-agent`. Use `--skip-report` to run without uploading.\n\n**Evals idea:** a single score means little. Compare each run against the last one and look at which briefs moved."
+      "description": "👀 **Look here.** eve runs and scores the evals itself; a **reporter** only sends the results somewhere. The reporter uploads each run as one Braintrust **experiment**: every brief, the agent's answer and all four scores (STEP 15 swaps eve's built-in reporter for a richer one; gates show up as `gate:succeeded`, `gate:names_found`). It only switches on when `BRAINTRUST_API_KEY` is in `.env`, so nothing changes until you add the key.\n\n**Run:** add `BRAINTRUST_API_KEY=...` to `.env`, then `npx eve eval core`. The run appears in Braintrust under the project `naming-agent`. Use `--skip-report` to run without uploading.\n\n**Evals idea:** a single score means little. Compare each run against the last one and look at which briefs moved."
     },
     {
       "file": "package.json",
@@ -79,6 +79,12 @@
       "line": 12,
       "title": "13. STEP 14: trace every session in Braintrust",
       "description": "👀 **Look here.** Evals give you scores. Traces show what happened inside each answer: every model call, tokens in and out, cost, and latency. This file is eve's official Braintrust instrumentation (`eve add instrumentation/braintrust`). It sends each agent session to the Braintrust project `naming-agent`, the same project the eval results go to. It switches off when there is no `BRAINTRUST_API_KEY`, so the agent still starts without one.\n\n**Where to look:** Braintrust → naming-agent → **Logs** shows traces with cost and tokens. **Experiments** shows eval runs, and each eval row links back to its trace.\n\n**Evals idea:** a score tells you what happened. The trace tells you why, and what it cost."
+    },
+    {
+      "file": "evals/lib/braintrust-reporter.ts",
+      "line": 24,
+      "title": "14. STEP 15: cost and calls in the experiment",
+      "description": "👀 **Look here.** eve's built-in Braintrust reporter logs one flat row per eval: scores and a few counts. That leaves Braintrust's experiment view without LLM calls, tool calls, tokens or cost. But eve gives every reporter the session's full event stream. This reporter replays it as spans inside each row: one `llm` span per model call (model and tokens) and one `tool` span per tool call. Braintrust then counts them and prices the tokens.\n\n**Where to look:** Braintrust → naming-agent → Experiments. The columns now include LLM calls, Tool calls, Tokens, Estimated cost and Duration next to the scores. Open a row to see its spans.\n\n**Evals idea:** judge a change by its score, its cost and its behaviour together. A better score that costs 3x is a different trade-off."
     }
   ]
 }
