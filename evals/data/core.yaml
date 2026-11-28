@@ -1,0 +1,15 @@
+# CORE: typical, everyday briefs. This is the headline score.
+# Same 6 briefs as the Promptfoo project, so the two setups can be compared.
+cases:
+  - name: smart water bottle
+    brief: A reusable smart water bottle that tracks how much you drink and glows to remind you. For busy office workers.
+  - name: accounting for photographers
+    brief: Accounting software for freelance photographers.
+  - name: meal planning for picky kids
+    brief: A meal-planning app for parents of picky eaters. It suggests weekly dinners the whole family will actually eat.
+  - name: fraud detection API
+    brief: A B2B API that flags fraudulent card payments in real time for online stores.
+  - name: salmon dog treats
+    brief: Organic dog treats made from wild salmon, sold in pet boutiques.
+  - name: sleep headband
+    brief: A soft headband with built-in noise cancelling and sleep tracking, for light sleepers.

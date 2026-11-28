@@ -1,0 +1,54 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "The naming agent, rebuilt on eve",
+  "steps": [
+    {
+      "file": "agent/instructions.md",
+      "line": 1,
+      "title": "1. The prompt",
+      "description": "👀 **Look here.** eve's `instructions.md` slot. Same v0 prompt as the old project, word for word, so the two setups start from the same agent."
+    },
+    {
+      "file": "agent/agent.ts",
+      "line": 1,
+      "title": "2. STEP 1: eve runs the loop, Claude is the model",
+      "description": "👀 **Look here.** eve owns the agent loop, so there's no Claude Agent SDK. `anthropic(\"claude-opus-5-5\")` calls Claude directly with your `ANTHROPIC_API_KEY` from `.env.local`.\n\n**Evals idea:** the agent is one config. Swapping the model later is a one-line change you can compare."
+    },
+    {
+      "file": "evals/evals.config.ts",
+      "line": 1,
+      "title": "3. STEP 2: a separate judge",
+      "description": "👀 **Look here.** eve needs one `evals.config.ts`. Ours sets the judge to Claude Sonnet on your key. The judge must be a different model from the agent it grades."
+    },
+    {
+      "file": "evals/core.eval.ts",
+      "line": 1,
+      "title": "4. STEP 3: one file, one eval per brief",
+      "description": "👀 **Look here.** The file loads `evals/data/core.yaml` and returns one eval per brief. In Promptfoo this was `datasets/core.yaml` plus the config. Here it's plain code."
+    },
+    {
+      "file": "evals/core.eval.ts",
+      "line": 21,
+      "title": "5. STEP 4: a gate",
+      "description": "👀 **Look here.** If no names can be found, the case fails outright. **Gate** = must pass."
+    },
+    {
+      "file": "evals/core.eval.ts",
+      "line": 24,
+      "title": "6. STEP 5: the code grader, as a soft score",
+      "description": "👀 **Look here.** Same one-word rule as the old `graders/single_word.mjs`. It's **soft**: recorded as a score, not a failure. `--strict` turns soft misses into failures, e.g. for CI.\n\n**Evals idea:** decide per check whether it's a gate (must pass) or a metric (track and compare)."
+    },
+    {
+      "file": "evals/core.eval.ts",
+      "line": 30,
+      "title": "7. STEP 6: the LLM judge",
+      "description": "👀 **Look here.** Same rubric as `flows_as_one_word`. eve's judge returns a 0 to 1 score; `.atLeast(0.5)` is the pass bar."
+    },
+    {
+      "file": "ablations/README.md",
+      "line": 1,
+      "title": "8. Persona and rules are parked",
+      "description": "👀 **Look here.** eve tests one agent per run, so the 4-column grid becomes an eve **workspace**: one folder per variant. That's the next step, once v0 works.\n\n**Run order (you run these):**\n1. `npx eve info` → lists the files eve found, no model call\n2. `npx eve eval core` → the 6 core briefs"
+    }
+  ]
+}
