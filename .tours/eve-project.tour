@@ -12,7 +12,7 @@
       "file": "agent/agent.ts",
       "line": 1,
       "title": "2. STEP 1: eve runs the loop, Claude is the model",
-      "description": "👀 **Look here.** eve owns the agent loop, so there's no Claude Agent SDK. `anthropic(\"claude-opus-5-5\")` calls Claude directly with your `ANTHROPIC_API_KEY` from `.env.local`.\n\n**Evals idea:** the agent is one config. Swapping the model later is a one-line change you can compare."
+      "description": "👀 **Look here.** eve owns the agent loop, so there's no Claude Agent SDK. `anthropic(\"claude-opus-5-5\")` calls Claude directly with your `ANTHROPIC_API_KEY` from `.env`.\n\n**Evals idea:** the agent is one config. Swapping the model later is a one-line change you can compare."
     },
     {
       "file": "evals/evals.config.ts",
@@ -28,26 +28,32 @@
     },
     {
       "file": "evals/core.eval.ts",
-      "line": 21,
-      "title": "5. STEP 4: a gate",
-      "description": "👀 **Look here.** If no names can be found, the case fails outright. **Gate** = must pass."
+      "line": 19,
+      "title": "5. STEP 7: read the answer the eve 1.5 way",
+      "description": "👀 **Look here.** The docs we read (eve 0.65) called the answer `turn.message`. The installed eve is 1.5, where it's `turn.reply` and can be empty. The type check caught this before any eval ran.\n\n**Evals idea:** check the harness itself (types, `eve info`) before you spend money on model calls."
     },
     {
       "file": "evals/core.eval.ts",
       "line": 24,
-      "title": "6. STEP 5: the code grader, as a soft score",
+      "title": "6. STEP 4: a gate",
+      "description": "👀 **Look here.** If no names can be found, the case fails outright. **Gate** = must pass."
+    },
+    {
+      "file": "evals/core.eval.ts",
+      "line": 27,
+      "title": "7. STEP 5: the code grader, as a soft score",
       "description": "👀 **Look here.** Same one-word rule as the old `graders/single_word.mjs`. It's **soft**: recorded as a score, not a failure. `--strict` turns soft misses into failures, e.g. for CI.\n\n**Evals idea:** decide per check whether it's a gate (must pass) or a metric (track and compare)."
     },
     {
       "file": "evals/core.eval.ts",
-      "line": 30,
-      "title": "7. STEP 6: the LLM judge",
+      "line": 33,
+      "title": "8. STEP 6: the LLM judge",
       "description": "👀 **Look here.** Same rubric as `flows_as_one_word`. eve's judge returns a 0 to 1 score; `.atLeast(0.5)` is the pass bar."
     },
     {
       "file": "ablations/README.md",
       "line": 1,
-      "title": "8. Persona and rules are parked",
+      "title": "9. Persona and rules are parked",
       "description": "👀 **Look here.** eve tests one agent per run, so the 4-column grid becomes an eve **workspace**: one folder per variant. That's the next step, once v0 works.\n\n**Run order (you run these):**\n1. `npx eve info` → lists the files eve found, no model call\n2. `npx eve eval core` → the 6 core briefs"
     }
   ]
