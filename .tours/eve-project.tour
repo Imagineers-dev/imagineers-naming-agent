@@ -67,6 +67,12 @@
       "line": 9,
       "title": "11. STEP 13: ship every run to Braintrust",
       "description": "👀 **Look here.** eve runs and scores the evals itself; a **reporter** only sends the results somewhere. `braintrustReporter` uploads each run as one Braintrust **experiment**: every brief, the agent's answer and all four scores (gates show up as `gate:succeeded`, `gate:names_found`). It only switches on when `BRAINTRUST_API_KEY` is in `.env`, so nothing changes until you add the key.\n\n**Run:** add `BRAINTRUST_API_KEY=...` to `.env`, then `npx eve eval core`. The run appears in Braintrust under the project `naming-agent`. Use `--skip-report` to run without uploading.\n\n**Evals idea:** a single score means little. Compare each run against the last one and look at which briefs moved."
+    },
+    {
+      "file": "package.json",
+      "line": 15,
+      "title": "12. One command per target",
+      "description": "👀 **Look here.** eve has no environment variable for the eval target: it tests the agent on your laptop unless you pass `--url`. So the target lives in two npm scripts instead.\n\n**Run:**\n- `npm run eval:core` → the 6 core briefs against the agent on your laptop (eve starts it)\n- `npm run eval:live` → the same briefs against the deployed agent on Vercel\n\nBoth upload to Braintrust when `BRAINTRUST_API_KEY` is in `.env`, and `npm run view` shows the newest run either way.\n\n**Evals idea:** run the same eval against local and live. A gap between the two means the deployment differs from what you tested."
     }
   ]
 }

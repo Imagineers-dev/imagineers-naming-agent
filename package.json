@@ -11,6 +11,8 @@
     "deploy": "eve deploy",
     "dev": "eve dev",
     "eval": "eve eval",
+    "eval:core": "eve eval core",
+    "eval:live": "eve eval core --url https://naming-agent-eve.vercel.app",
     "start": "eve start",
     "typecheck": "tsc",
     "view": "node scripts/view-evals.mjs"
