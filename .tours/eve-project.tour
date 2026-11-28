@@ -61,6 +61,12 @@
       "line": 1,
       "title": "10. STEP 8: see a run in the browser",
       "description": "👀 **Look here.** eve has no local results page. It prints a summary and writes files under `.eve/evals/<time>/` (or uploads to Braintrust or Datadog, which need accounts). This script turns the newest run into one HTML page: one row per brief, one column per check, the agent's answer underneath, averages at the bottom.\n\n**Run:** `npm run view` after `npx eve eval core`.\n\n**Evals idea:** never trust a score you can't trace back to the answers behind it."
+    },
+    {
+      "file": "evals/evals.config.ts",
+      "line": 9,
+      "title": "11. STEP 13: ship every run to Braintrust",
+      "description": "👀 **Look here.** eve runs and scores the evals itself; a **reporter** only sends the results somewhere. `braintrustReporter` uploads each run as one Braintrust **experiment**: every brief, the agent's answer and all four scores (gates show up as `gate:succeeded`, `gate:names_found`). It only switches on when `BRAINTRUST_API_KEY` is in `.env`, so nothing changes until you add the key.\n\n**Run:** add `BRAINTRUST_API_KEY=...` to `.env`, then `npx eve eval core`. The run appears in Braintrust under the project `naming-agent`. Use `--skip-report` to run without uploading.\n\n**Evals idea:** a single score means little. Compare each run against the last one and look at which briefs moved."
     }
   ]
 }
