@@ -58,12 +58,12 @@ async function main(): Promise<void> {
   }
 
   const c = configFromEnv();
-  const [{ version }] = await query<{ version: string }>(c, "SELECT version() AS version").catch((e) => {
+  // The database may not exist yet, so the first call names none.
+  await command(c, `CREATE DATABASE IF NOT EXISTS ${c.database}`, { database: null }).catch((e) => {
     throw new Error(`Can't reach ClickHouse at ${new URL(c.url).host}: ${(e as Error).message}`);
   });
+  const [{ version }] = await query<{ version: string }>(c, "SELECT version() AS version");
   console.log(`Connected: ${describe(c)} (ClickHouse ${version})`);
-
-  await command(c, `CREATE DATABASE IF NOT EXISTS ${c.database}`, { database: null });
   const done = await applied(c);
 
   for (const m of migrations) {
