@@ -35,9 +35,10 @@ eve deploy
 
 ## Guardrails (stay on topic)
 
-Each guardrail is a YAML file in `agent/lib/guardrails/config/` (question, answers, which answers
-block and above what confidence, the reply, the timeout, the default model), registered with one
-line in `agent/lib/guardrails/registry.ts`. The agent and the eval read the same file.
+Each guardrail is a YAML file at the agent's top level, `agent/<name>.guardrail.yaml` (question,
+answers, which answers block and above what confidence, the reply, the timeout, the default model),
+registered with one line in `agent/lib/guardrails/registry.ts`. The engine lives in
+`agent/lib/guardrails/`. The agent and the eval read the same file.
 
 `stay-on-topic` redirects only a clearly off-topic message (`off_topic` above 0.9). Everything else,
 including unclear or short briefs and timeouts, goes to the agent, whose intake decides on a

@@ -1,4 +1,4 @@
-# STAY ON TOPIC: the input guardrail, as config. The runner (agent/lib/guardrails/runner.ts) and the
+# STAY ON TOPIC: the input guardrail, as config. The engine (agent/lib/guardrails/) and the
 # eval (evals/stay-on-topic.eval.ts) both read this file, so production and the eval can't drift.
 # Edit the question or the answer descriptions here, then rerun the eval (npm run eval:topic).
 name: stay-on-topic

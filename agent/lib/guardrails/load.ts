@@ -1,4 +1,5 @@
-// STEP 16: a guardrail's shape, and how its YAML is read. Pure (no SDKs), so offline tests use it.
+// STEP 16: a guardrail's shape, and how its YAML (agent/<name>.guardrail.yaml) is read and checked.
+// Pure (no SDKs), so offline tests use it.
 import { parse } from "yaml";
 
 export type ProviderName = "jev" | "openai";

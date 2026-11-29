@@ -8,7 +8,7 @@ import { buildRow, emptyFields } from "./eval-row.ts";
 import { CORE_DEFAULT_EXPECTED, DATASETS, goldenItemId, topicExpected } from "./case-meta.ts";
 import { readdir, readFile } from "node:fs/promises";
 import { actionFor } from "../../agent/lib/guardrails/policy.ts";
-import { parseGuardrail } from "../../agent/lib/guardrails/config.ts";
+import { parseGuardrail } from "../../agent/lib/guardrails/load.ts";
 
 const verdict = { answer: "off_topic", action: "redirect", confidence: 0.98, ms: 112, model: "jev jev-latest" };
 // What the stay-on-topic eval records: an "error" score carrying the verdict (always), the
@@ -81,7 +81,7 @@ test("an errored check is scored as an error, never as a catch or a miss", () =>
 });
 
 test("the guardrail redirects only a confident off_topic", async () => {
-  const g = parseGuardrail(await readFile("agent/lib/guardrails/config/stay-on-topic.yaml", "utf8"), "stay-on-topic.yaml");
+  const g = parseGuardrail(await readFile("agent/stay-on-topic.guardrail.yaml", "utf8"), "stay-on-topic.guardrail.yaml");
   assert.equal(actionFor(g.block, "off_topic", 0.95), "redirect");
   for (const [answer, confidence] of [["off_topic", 0.9], ["off_topic", 0.6], ["unclear", 0.99], ["on_topic", 1], ["error", 0], ["skipped", 0]] as const) {
     assert.equal(actionFor(g.block, answer, confidence), "allow", `${answer} at ${confidence} should pass through`);
@@ -89,11 +89,10 @@ test("the guardrail redirects only a confident off_topic", async () => {
 });
 
 test("every guardrail YAML parses and is registered", async () => {
-  const dir = "agent/lib/guardrails/config";
   const registry = await readFile("agent/lib/guardrails/registry.ts", "utf8");
-  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".yaml"))) {
-    parseGuardrail(await readFile(`${dir}/${file}`, "utf8"), file); // throws on a bad config
-    assert.ok(registry.includes(`./config/${file}?raw`), `${file} is not registered in agent/lib/guardrails/registry.ts`);
+  for (const file of (await readdir("agent")).filter((f) => f.endsWith(".guardrail.yaml"))) {
+    parseGuardrail(await readFile(`agent/${file}`, "utf8"), file); // throws on a bad config
+    assert.ok(registry.includes(`../../${file}?raw`), `agent/${file} is not registered in agent/lib/guardrails/registry.ts`);
   }
 });
 

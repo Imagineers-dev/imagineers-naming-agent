@@ -5,7 +5,7 @@
 //   <NAME>_SHADOW=1         -> verdict kept, but always "allow" (measure before you block)
 // Evals lesson: block only what you're sure of. A false block costs a real user, and an error is
 // not a decision, so it must never count as one.
-import { envName, providerFor, type GuardrailConfig } from "./config.js";
+import { envName, providerFor, type GuardrailConfig } from "./load.js";
 import { actionFor, type Action } from "./policy.js";
 import { jev } from "./providers/jev.js";
 import { openai } from "./providers/openai.js";

@@ -3,38 +3,38 @@
   "title": "Guardrails as config: stay on topic",
   "steps": [
     {
-      "file": "agent/lib/guardrails/config/stay-on-topic.yaml",
+      "file": "agent/stay-on-topic.guardrail.yaml",
       "line": 7,
       "title": "1. A guardrail is a YAML file",
-      "description": "👀 **Look here.** Everything about the stay-on-topic guardrail lives here as config: the question, the allowed answers, which answers block, the reply, the timeout and the default model. The agent and the eval both read this file, so they can't drift apart.\n\n**Evals idea:** when the eval shows a wrong verdict, this is the first file to edit. Change it, rerun the eval, and compare the runs."
+      "description": "👀 **Look here.** Everything about the stay-on-topic guardrail lives in this one file, at the agent's top level beside `instructions.md`: the question, the allowed answers, which answers block, the reply, the timeout and the default model. It's config a non-coder can read and edit. The engine that runs it is code in `agent/lib/guardrails/`. The agent and the eval both read this file, so they can't drift apart.\n\n(It's a file at the top level rather than in an `agent/guardrails/` folder because eve ignores, and warns about, folders it doesn't know.)\n\n**Evals idea:** when the eval shows a wrong verdict, this is the first file to edit. Change it, rerun the eval, and compare the runs."
     },
     {
-      "file": "agent/lib/guardrails/config/stay-on-topic.yaml",
+      "file": "agent/stay-on-topic.guardrail.yaml",
       "line": 12,
       "title": "2. The answers are the rubric",
       "description": "👀 **Look here.** Each answer's description is what the model judges against. \"A name for my dog-walking side hustle\" is spelled out as on topic, and a baby or pet name as off topic."
     },
     {
-      "file": "agent/lib/guardrails/config/stay-on-topic.yaml",
+      "file": "agent/stay-on-topic.guardrail.yaml",
       "line": 26,
       "title": "3. Only a confident off_topic blocks",
       "description": "👀 **Look here.** `block` lists the answers that stop a message, and the confidence each one must exceed. Here it's only `off_topic` above 0.9. Everything else goes to the agent: `unclear`, an unsure `off_topic`, and errors. A short brief like \"Fintech for teenagers.\" passes through, and the agent's own intake decides whether to ask a follow-up."
     },
     {
-      "file": "agent/lib/guardrails/config/stay-on-topic.yaml",
+      "file": "agent/stay-on-topic.guardrail.yaml",
       "line": 35,
       "title": "4. Timeout, and the default model",
       "description": "👀 **Look here.** A check slower than 3 seconds is an error, and an error lets the message through. The provider here is the default; `STAY_ON_TOPIC_PROVIDER=openai` switches one run."
     },
     {
-      "file": "agent/lib/guardrails/config.ts",
-      "line": 17,
+      "file": "agent/lib/guardrails/load.ts",
+      "line": 18,
       "title": "5. A bad config fails loudly",
       "description": "👀 **Look here.** `parseGuardrail` checks the YAML when the agent compiles: a missing question, fewer than two answers, a `block` entry that isn't one of the answers, or an unknown provider all stop the build with a clear message."
     },
     {
-      "file": "agent/lib/guardrails/config.ts",
-      "line": 36,
+      "file": "agent/lib/guardrails/load.ts",
+      "line": 37,
       "title": "6. Per-guardrail switches from its name",
       "description": "👀 **Look here.** `stay-on-topic` gets `STAY_ON_TOPIC_PROVIDER` and `STAY_ON_TOPIC_SHADOW`. A new guardrail gets its own pair automatically."
     },
@@ -88,9 +88,9 @@
     },
     {
       "file": "agent/lib/guardrails/registry.ts",
-      "line": 5,
+      "line": 7,
       "title": "15. Registering a guardrail",
-      "description": "👀 **Look here.** eve bundles the agent, so config files are imported, not read from disk. A new guardrail is a new YAML file plus one line here. The offline test fails if you add a YAML file and forget the line."
+      "description": "👀 **Look here.** eve bundles the agent, so config files are imported, not read from disk. A new guardrail is a new `agent/<name>.guardrail.yaml` file plus one line here. The offline test fails if you add a YAML file and forget the line."
     },
     {
       "file": "agent/instructions/guardrails.ts",
@@ -105,14 +105,14 @@
       "description": "👀 **Look here.** On a redirect, the agent is told to reply with that guardrail's configured line and no names. eve hooks can't write a reply, so an instruction is how the verdict reaches the agent."
     },
     {
-      "file": "agent/lib/guardrails/log.ts",
-      "line": 11,
+      "file": "agent/lib/guardrails/telemetry.ts",
+      "line": 13,
       "title": "18. Every verdict is logged",
       "description": "👀 **Look here.** One JSON line on the console and one in `.eve/guardrails/verdicts.jsonl`. It holds the answer, confidence, model and time, and the message's length but not its text."
     },
     {
-      "file": "agent/lib/guardrails/trace.ts",
-      "line": 11,
+      "file": "agent/lib/guardrails/telemetry.ts",
+      "line": 26,
       "title": "19. Every verdict is traced",
       "description": "👀 **Look here.** Each verdict is its own span, named after the guardrail, inside the turn's trace. In Langfuse, that's the observation you add to `stay-on-topic-live`."
     },
@@ -138,7 +138,7 @@
       "file": "evals/lib/eval-row.test.mts",
       "line": 91,
       "title": "23. Offline proof",
-      "description": "👀 **Look here.** `npm run test:rows` checks the decision table against the YAML, checks that every YAML in `config/` parses and is registered, and checks that an errored check is scored as an error, never as a catch."
+      "description": "👀 **Look here.** `npm run test:rows` checks the decision table against the YAML, checks that every `agent/*.guardrail.yaml` parses and is registered, and checks that an errored check is scored as an error, never as a catch."
     },
     {
       "file": "package.json",

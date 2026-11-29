@@ -16,7 +16,7 @@ import { satisfies } from "eve/evals/expect";
 import { guardrail } from "#lib/guardrails/registry.js";
 import { runGuardrail } from "#lib/guardrails/runner.js";
 
-// The same config the agent runs (agent/lib/guardrails/config/stay-on-topic.yaml).
+// The same config the agent runs (agent/stay-on-topic.guardrail.yaml).
 const config = guardrail("stay-on-topic");
 import { liveTopicCases } from "./lib/live-datasets.js";
 import { caseMeta, DATASETS, goldenItemId, topicExpected } from "./lib/case-meta.js";
