@@ -1,7 +1,7 @@
 // Turns the agent's free-text reply into cards. Names come from the evals' own parser, so the
 // page shows exactly what the graders see. The one-line "why" is whatever follows the bold name
 // on the same line (e.g. "1. **SipSignal**: a bottle that..."), when the agent writes one.
-import { extractNames } from "../../evals/lib/names.ts";
+import { extractNames } from "../../agents/naming/evals/lib/names.ts";
 
 export interface NameIdea {
   readonly name: string;

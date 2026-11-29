@@ -10,7 +10,7 @@ import { spawn } from "node:child_process";
 
 // STEP 9: find the run. Folders are named by start time, so sorting by name
 // puts the newest last. Only folders with a results.jsonl count as finished runs.
-const EVALS_DIR = ".eve/evals";
+const EVALS_DIR = "agents/naming/.eve/evals"; // eve writes runs under the agent's own folder
 function findRun(arg) {
   if (arg) return resolve(arg);
   const runs = existsSync(EVALS_DIR)
@@ -45,7 +45,7 @@ const summary = existsSync(summaryPath) ? JSON.parse(readFileSync(summaryPath, "
 let cases = [];
 try {
   const { loadYaml } = await import("eve/evals/loaders");
-  const doc = await loadYaml("evals/data/core.yaml");
+  const doc = await loadYaml("agents/naming/evals/data/core.yaml");
   cases = Array.isArray(doc.cases) ? doc.cases : [];
 } catch {
   // No dataset? The page still works, just without names and briefs.

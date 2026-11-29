@@ -13,11 +13,12 @@
 // edit the criteria (and diff them in git) without touching the grader.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { evalsPath } from "../../lib/paths.js";
 import type { EveEvalContext } from "eve/evals";
 
-// Rubrics are read relative to the app root (eve runs evals from there).
+// Rubrics live in agents/naming/evals/rubrics (found from wherever eve was started).
 export function loadRubric(name: string): string {
-  return readFileSync(join(process.cwd(), "evals/rubrics", `${name}.md`), "utf8").trim();
+  return readFileSync(join(process.cwd(), evalsPath(`rubrics/${name}.md`)), "utf8").trim();
 }
 
 const RUBRIC = loadRubric("coined-word");

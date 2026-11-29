@@ -3,31 +3,31 @@
   "title": "Langfuse: traces, datasets and eval runs",
   "steps": [
     {
-      "file": "agent/instrumentation/langfuse.ts",
+      "file": "agents/naming/agent/instrumentation/langfuse.ts",
       "line": 17,
       "title": "1. Agent traces go to Langfuse over OpenTelemetry",
       "description": "👀 **Look here.** eve emits OTel spans for each turn, model call and tool call. `LangfuseSpanProcessor` sends them to Langfuse Cloud using `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` from `.env`. With no keys, it switches off. Only this agent is traced; nothing from Claude Code goes there.\n\n**Evals idea:** traces are where new test cases come from."
     },
     {
-      "file": "agent/instrumentation/otel.ts",
+      "file": "agents/naming/agent/instrumentation/otel.ts",
       "line": 11,
       "title": "2. Traces keep their content",
       "description": "👀 **Look here.** By default, eve only records prompts and replies in development. In production, a chat would reach Langfuse as metadata only, and you couldn't label it. This throwaway agent keeps content everywhere. `TRACE_CONTENT=0` turns that off.\n\n**Evals idea:** you can only label what you kept, so decide on purpose what a trace holds."
     },
     {
-      "file": "agent/lib/guardrails/telemetry.ts",
+      "file": "agents/naming/agent/lib/guardrails/telemetry.ts",
       "line": 26,
       "title": "3. Each guardrail verdict is its own observation",
       "description": "👀 **Look here.** Each guardrail check is a span named after the guardrail (`stay-on-topic`) inside the turn's trace, with the message as input and the verdict as output. In Langfuse, that's the observation you add to `stay-on-topic-live`."
     },
     {
-      "file": "evals/lib/case-meta.ts",
+      "file": "agents/naming/evals/lib/case-meta.ts",
       "line": 21,
       "title": "4. Golden cases get fixed item ids",
       "description": "👀 **Look here.** Each golden YAML case is mirrored into its Langfuse dataset as `golden-<dataset>-<name>`. That way a whole eval run, golden cases included, lands in Langfuse as one dataset run. The YAML in git stays the source of truth."
     },
     {
-      "file": "evals/lib/case-meta.ts",
+      "file": "agents/naming/evals/lib/case-meta.ts",
       "line": 27,
       "title": "5. One definition of expected",
       "description": "👀 **Look here.** The evals and the seed script share `topicExpected` and `CORE_DEFAULT_EXPECTED`, so a dataset item's expected output and the eval's can't drift apart."
@@ -39,49 +39,49 @@
       "description": "👀 **Look here.** `npm run seed:datasets` creates `stay-on-topic-live` and `core-live`, mirrors the golden YAML into them, and adds the 20 guardrail cases that moved out of the YAML as labelled items. Items have fixed ids, so rerunning updates them. Add `-- --dry-run` to see what it would send without calling anything."
     },
     {
-      "file": "evals/lib/live-datasets.ts",
+      "file": "agents/naming/evals/lib/live-datasets.ts",
       "line": 18,
       "title": "7. Read a dataset as of one moment",
       "description": "👀 **Look here.** Each run reads every dataset as of the moment it started (a Langfuse version is a timestamp) and records that on every case. Set `STAY_ON_TOPIC_LIVE_VERSION` or `CORE_LIVE_VERSION` to an ISO time to rerun on exactly the same data."
     },
     {
-      "file": "evals/lib/live-datasets.ts",
+      "file": "agents/naming/evals/lib/live-datasets.ts",
       "line": 24,
       "title": "8. Only labelled items, never the mirror",
       "description": "👀 **Look here.** Items mirrored from the YAML are skipped here (the YAML already supplies them). Archived items are skipped too, and an item with no expected output is not a test case."
     },
     {
-      "file": "evals/lib/live-datasets.ts",
+      "file": "agents/naming/evals/lib/live-datasets.ts",
       "line": 59,
       "title": "9. What counts as a topic label",
       "description": "👀 **Look here.** Expected output `on_topic` or `off_topic`, as plain text or as `{ topic }`. Anything else is reported by name and skipped, instead of silently dropped."
     },
     {
-      "file": "evals/stay-on-topic.eval.ts",
-      "line": 36,
+      "file": "agents/naming/evals/stay-on-topic.eval.ts",
+      "line": 45,
       "title": "10. Every case knows its dataset item",
       "description": "👀 **Look here.** Golden cases point at their mirrored item, and labelled cases at their own item, with the dataset version they were read at."
     },
     {
-      "file": "evals/lib/eval-row.ts",
+      "file": "agents/naming/evals/lib/eval-row.ts",
       "line": 44,
       "title": "11. One function shapes every run item",
       "description": "👀 **Look here.** `buildRow` decides what each case becomes in Langfuse: the dataset item, input, output (the reply, or the guardrail's verdict), expected output, scores (gates prefixed `gate:`, with a comment on failure), metadata and tags. It's pure, so it's tested offline."
     },
     {
-      "file": "evals/lib/langfuse-reporter.ts",
+      "file": "agents/naming/evals/lib/langfuse-reporter.ts",
       "line": 81,
       "title": "12. Each eval run becomes a Langfuse dataset run",
       "description": "👀 **Look here.** After eve finishes, the reporter groups results by dataset and records one dataset run each, named `<branch> · <provider> · <time>`. It uses Langfuse's own experiment runner, but the task just returns the output eve already computed (line 89), so nothing runs twice. Langfuse then shows runs side by side, against expected outputs.\n\n**Evals idea:** one score means little; the change between two runs is what you act on."
     },
     {
-      "file": "evals/evals.config.ts",
+      "file": "agents/naming/evals/evals.config.ts",
       "line": 13,
       "title": "13. Reporter switched on by the keys",
       "description": "👀 **Look here.** With the Langfuse keys in `.env`, every `eve eval` logs its dataset runs. Without them, evals run exactly as before. `--skip-report` skips one upload."
     },
     {
-      "file": "evals/lib/eval-row.test.mts",
+      "file": "agents/naming/evals/lib/eval-row.test.mts",
       "line": 1,
       "title": "14. Proof, offline",
       "description": "👀 **Look here.** `npm run test:rows` builds the exact run items for topic and core cases, from the golden YAML and from labelled items, prints them, and fails on any empty field. It calls nothing outside your machine."

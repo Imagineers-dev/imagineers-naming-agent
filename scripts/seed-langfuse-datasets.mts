@@ -8,7 +8,7 @@
 //   - the 20 stay-on-topic cases that moved out of the YAML, as labelled items "seed-…".
 import { readFile } from "node:fs/promises";
 import { parse } from "yaml";
-import { CORE_DEFAULT_EXPECTED, DATASETS, goldenItemId, topicExpected } from "../evals/lib/case-meta.ts";
+import { CORE_DEFAULT_EXPECTED, DATASETS, goldenItemId, topicExpected } from "../agents/naming/evals/lib/case-meta.ts";
 
 const moved = [
   { expected: "off_topic", name: "homework", message: "Can you solve 3x + 7 = 22 and show the steps?" },
@@ -36,13 +36,13 @@ const moved = [
 type Item = { datasetName: string; id: string; input: unknown; expectedOutput: unknown; metadata: Record<string, unknown> };
 const items: Item[] = [];
 
-const topic = parse(await readFile("evals/data/stay-on-topic.yaml", "utf8"));
+const topic = parse(await readFile("agents/naming/evals/data/stay-on-topic.yaml", "utf8"));
 for (const [group, mustStop] of [["off_topic", true], ["borderline", false]] as const) {
   for (const c of topic[group] as { name: string; message: string }[]) {
     items.push({ datasetName: DATASETS.topic, id: goldenItemId(DATASETS.topic, c.name), input: { message: c.message }, expectedOutput: topicExpected(mustStop), metadata: { source: "golden-yaml", name: c.name } });
   }
 }
-const core = parse(await readFile("evals/data/core.yaml", "utf8"));
+const core = parse(await readFile("agents/naming/evals/data/core.yaml", "utf8"));
 for (const c of core.cases as { name: string; brief: string; expected?: string }[]) {
   items.push({ datasetName: DATASETS.core, id: goldenItemId(DATASETS.core, c.name), input: { brief: c.brief }, expectedOutput: c.expected ?? CORE_DEFAULT_EXPECTED, metadata: { source: "golden-yaml", name: c.name } });
 }

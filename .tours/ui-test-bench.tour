@@ -16,37 +16,37 @@
     },
     {
       "file": "ui/vite.config.ts",
-      "line": 10,
+      "line": 50,
       "title": "3. How the page reaches the agent",
-      "description": "👀 **Look here.** Vite forwards every `/eve/...` request to the agent you started with `npm run dev` at the repo root (`http://127.0.0.1:2000`, or `EVE_URL`). The browser only talks to Vite, so there's no CORS, and the agent's `localDev()` auth lets the same-machine request in. No agent file changed."
+      "description": "👀 **Look here.** Vite forwards every `/eve/...` request to the agent. The page calls the workspace route `/eve/naming/v1/...`, which the deployed app serves as is. Locally, `npm run dev` serves the agent at `/eve/v1/...`, so the proxy drops `/naming` (`rewrite`). The browser only talks to Vite, so there's no CORS, and no agent file changed for the page."
     },
     {
       "file": "ui/vite.config.ts",
-      "line": 12,
+      "line": 58,
       "title": "4. Allowed to read the evals' parser",
-      "description": "👀 **Look here.** Vite normally serves only files inside `ui/`. This lets it serve `evals/lib/` too, because the page reuses the evals' name parser (step 8). The dependency only goes one way: UI reads evals, never the reverse."
+      "description": "👀 **Look here.** Vite normally serves only files inside `ui/`. This lets it serve `agents/naming/evals/lib/` too, because the page reuses the evals' name parser (step 8). The dependency only goes one way: UI reads evals, never the reverse."
     },
     {
       "file": "ui/src/brief.ts",
       "line": 18,
       "title": "5. The exact text the agent gets",
-      "description": "👀 **Look here.** The idea as typed, plus one `Domain mode: ...` line when you pick a mode. That's the whole message.\n\n**Evals idea:** because the brief is plain text, any brief you try here can be pasted straight into `evals/data/core.yaml` as a new case. The agent doesn't act on the domain mode yet; this line is how you'll see whether it does once the intake work starts."
+      "description": "👀 **Look here.** The idea as typed, plus one `Domain mode: ...` line when you pick a mode. That's the whole message.\n\n**Evals idea:** because the brief is plain text, any brief you try here can be pasted straight into `agents/naming/evals/data/core.yaml` as a new case. The agent doesn't act on the domain mode yet; this line is how you'll see whether it does once the intake work starts."
     },
     {
       "file": "ui/src/App.ts",
-      "line": 36,
+      "line": 38,
       "title": "6. The one Command that talks to the agent",
       "description": "👀 **Look here.** In Effect UI, side effects are Commands that return a Message. `AskForNames` is the only I/O on the page. It's a `Command.Service`, so a test could swap in a fake agent later without touching the view."
     },
     {
       "file": "ui/src/App.ts",
-      "line": 45,
+      "line": 48,
       "title": "7. One fresh session, one message, like an eval",
-      "description": "👀 **Look here.** eve's own client creates a new session with the brief as its first message and waits for the turn to settle, the same thing `t.send(brief)` does in `evals/core.eval.ts`. A completed turn gives its `reply`; anything else shows as an error with the turn's status.\n\n**Evals idea:** match the bench to the eval harness. If the page kept a conversation going while the eval sends one message, you'd be testing two different things."
+      "description": "👀 **Look here.** eve's own client creates a new session with the brief as its first message and waits for the turn to settle, the same thing `t.send(brief)` does in `agents/naming/evals/core.eval.ts`. A completed turn gives its `reply`; anything else shows as an error with the turn's status.\n\n**Evals idea:** match the bench to the eval harness. If the page kept a conversation going while the eval sends one message, you'd be testing two different things."
     },
     {
       "file": "ui/src/App.ts",
-      "line": 77,
+      "line": 83,
       "title": "8. Pressing Get names",
       "description": "👀 **Look here.** `update` ignores a second press while a run is going, builds the brief, saves it in the Model (shown under \"Message sent to the agent\") and runs `AskForNames`. All state changes happen in this one pure function."
     },
@@ -54,7 +54,7 @@
       "file": "ui/src/reply.ts",
       "line": 18,
       "title": "9. Names as the graders see them, plus a one-line why",
-      "description": "👀 **Look here.** `readIdeas` takes the names from `extractNames` in `evals/lib/names.ts`, the same parser the core eval uses, and adds the text after each bold name as its one-line reason. If the parser finds no names, the page says the core eval would fail that reply.\n\n**Evals idea:** the cards are only as good as the parser. If the agent changes its format, the cards go empty here before an eval run tells you."
+      "description": "👀 **Look here.** `readIdeas` takes the names from `extractNames` in `agents/naming/evals/lib/names.ts`, the same parser the core eval uses, and adds the text after each bold name as its one-line reason. If the parser finds no names, the page says the core eval would fail that reply.\n\n**Evals idea:** the cards are only as good as the parser. If the agent changes its format, the cards go empty here before an eval run tells you."
     },
     {
       "file": "ui/src/main.ts",
@@ -64,7 +64,7 @@
     },
     {
       "file": "ui/src/App.ts",
-      "line": 92,
+      "line": 98,
       "title": "11. The hero and the composer",
       "description": "👀 **Look here.** The redesign: a large serif headline, a roomy idea box, and the domain mode as four pills (`aria-pressed` marks the chosen one). Cmd or Ctrl+Enter submits (line 108). All of it still sends the same messages to the same `update`, so nothing about how the agent is called changed."
     },
@@ -84,7 +84,7 @@
       "file": "ui/src/Cards.ts",
       "line": 39,
       "title": "14. The drawer for evals",
-      "description": "👀 **Look here.** The raw reply and the exact message sent are tucked into a collapsible \"For evals\" drawer, with how many names the parser found.\n\n**Evals idea:** a brief that misbehaves can be copied from here straight into `evals/data/core.yaml`."
+      "description": "👀 **Look here.** The raw reply and the exact message sent are tucked into a collapsible \"For evals\" drawer, with how many names the parser found.\n\n**Evals idea:** a brief that misbehaves can be copied from here straight into `agents/naming/evals/data/core.yaml`."
     },
     {
       "file": "ui/src/styles.css",

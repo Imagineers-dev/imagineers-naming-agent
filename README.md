@@ -12,9 +12,9 @@ eve dev
 
 The development TUI opens an interactive session where you can send messages to your agent.
 
-Start by editing `agent/instructions.md` to define the agent's identity, purpose, tone, and response guidelines. Configure its model and runtime behavior in `agent/agent.ts`.
+Start by editing `agents/naming/agent/instructions.md` to define the agent's identity, purpose, tone, and response guidelines. Configure its model and runtime behavior in `agents/naming/agent/agent.ts`.
 
-Add capabilities under `agent/`, including tools, connections, channels, skills, subagents, and schedules. eve reloads your changes as you work.
+Add capabilities under `agents/naming/agent/`, including tools, connections, channels, skills, subagents, and schedules. eve reloads your changes as you work.
 
 ## Learn more
 
@@ -33,12 +33,30 @@ eve deploy
 
 `eve deploy` links a Vercel project if needed and deploys the agent to production. See the [eve deployment documentation](https://eve.dev/docs/guides/deployment/vercel) for authentication, environment variables, and deployment options.
 
+## Layout
+
+The repo is an eve agent workspace with one agent, `naming`, which owns everything about itself:
+
+```
+agents/naming/
+├── agent/        eve's slots: agent.ts, instructions.md (config), thin hook-in files,
+│                 and lib/ (all agent code)
+├── guardrails/   config: one folder per guardrail, guardrail.yaml
+└── evals/        evals.config.ts, data/ and rubrics/ (config), *.eval.ts, lib/ and graders/ (code)
+ui/               the test bench page (separate app)
+scripts/          generators and one-off scripts
+```
+
+The npm scripts pass `--agent naming`, so `npm run dev`, `npm run eval:core` and the rest work from
+the repo root. The deployed agent's routes are under `/eve/naming/v1/`.
+
 ## Guardrails (stay on topic)
 
-Each guardrail is a YAML file at the agent's top level, `agent/<name>.guardrail.yaml` (question,
-answers, which answers block and above what confidence, the reply, the timeout, the default model),
-registered with one line in `agent/lib/guardrails/registry.ts`. The engine lives in
-`agent/lib/guardrails/`. The agent and the eval read the same file.
+Each guardrail is a folder, `agents/naming/guardrails/<name>/guardrail.yaml` (question, answers,
+which answers block and above what confidence, the reply, the timeout, the default model). A new
+guardrail is just a new folder: `scripts/gen-guardrails.mjs` writes the list before dev, build,
+deploy and evals. The engine lives in `agents/naming/agent/lib/guardrails/`. The agent and the eval
+read the same file.
 
 `stay-on-topic` redirects only a clearly off-topic message (`off_topic` above 0.9). Everything else,
 including unclear or short briefs and timeouts, goes to the agent, whose intake decides on a
@@ -64,8 +82,8 @@ npm run eval:topic:openai   # OpenAI, same set
 Add to `.env`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`
 (for example `https://cloud.langfuse.com`). Without them, nothing is traced or reported.
 
-- Agent traces and stay-on-topic verdicts go to Langfuse over OpenTelemetry (`agent/instrumentation/`).
-- `evals/data/*.yaml` hold small, fixed golden sets that work offline.
+- Agent traces and stay-on-topic verdicts go to Langfuse over OpenTelemetry (`agents/naming/agent/instrumentation/`).
+- `agents/naming/evals/data/*.yaml` hold small, fixed golden sets that work offline.
 - Cases that grow from real use live in Langfuse datasets: `stay-on-topic-live` (expected output
   `on_topic` / `off_topic`) and `core-live` (expected output: a note). In Langfuse, open a trace or
   its `stay-on-topic` observation, "Add to dataset", and set the expected output.

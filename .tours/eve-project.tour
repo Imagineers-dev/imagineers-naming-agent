@@ -3,52 +3,52 @@
   "title": "The naming agent, rebuilt on eve",
   "steps": [
     {
-      "file": "agent/instructions.md",
+      "file": "agents/naming/agent/instructions.md",
       "line": 1,
       "title": "1. The prompt",
       "description": "👀 **Look here.** eve's `instructions.md` slot. Same v0 prompt as the old project, word for word, so the two setups start from the same agent."
     },
     {
-      "file": "agent/agent.ts",
+      "file": "agents/naming/agent/agent.ts",
       "line": 1,
       "title": "2. STEP 1: eve runs the loop, Claude is the model",
       "description": "👀 **Look here.** eve owns the agent loop, so there's no Claude Agent SDK. `anthropic(\"claude-opus-5-5\")` calls Claude directly with your `ANTHROPIC_API_KEY` from `.env`.\n\n**Evals idea:** the agent is one config. Swapping the model later is a one-line change you can compare."
     },
     {
-      "file": "evals/evals.config.ts",
+      "file": "agents/naming/evals/evals.config.ts",
       "line": 1,
       "title": "3. STEP 2: a separate judge",
       "description": "👀 **Look here.** eve needs one `evals.config.ts`. Ours sets the judge to Claude Sonnet on your key. The judge must be a different model from the agent it grades."
     },
     {
-      "file": "evals/core.eval.ts",
+      "file": "agents/naming/evals/core.eval.ts",
       "line": 1,
       "title": "4. STEP 3: one file, one eval per brief",
-      "description": "👀 **Look here.** The file loads `evals/data/core.yaml` and returns one eval per brief. In Promptfoo this was `datasets/core.yaml` plus the config. Here it's plain code."
+      "description": "👀 **Look here.** The file loads `agents/naming/evals/data/core.yaml` and returns one eval per brief. In Promptfoo this was `datasets/core.yaml` plus the config. Here it's plain code."
     },
     {
-      "file": "evals/core.eval.ts",
-      "line": 22,
+      "file": "agents/naming/evals/core.eval.ts",
+      "line": 46,
       "title": "5. STEP 7: read the answer the eve 1.5 way",
       "description": "👀 **Look here.** The docs we read (eve 0.65) called the answer `turn.message`. The installed eve is 1.5, where it's `turn.reply` and can be empty. The type check caught this before any eval ran.\n\n**Evals idea:** check the harness itself (types, `eve info`) before you spend money on model calls."
     },
     {
-      "file": "evals/graders/code/names-found.ts",
+      "file": "agents/naming/evals/graders/code/names-found.ts",
       "line": 1,
       "title": "6. STEP 4: a gate",
       "description": "👀 **Look here.** If no names can be found, the case fails outright. **Gate** = must pass."
     },
     {
-      "file": "evals/graders/code/one-word.ts",
+      "file": "agents/naming/evals/graders/code/one-word.ts",
       "line": 1,
       "title": "7. STEP 5: the code grader, as a soft score",
       "description": "👀 **Look here.** Same one-word rule as the old `graders/single_word.mjs`. It's **soft**: recorded as a score, not a failure. `--strict` turns soft misses into failures, e.g. for CI.\n\n**Evals idea:** decide per check whether it's a gate (must pass) or a metric (track and compare)."
     },
     {
-      "file": "evals/graders/llm-judge/coined-word.ts",
+      "file": "agents/naming/evals/graders/llm-judge/coined-word.ts",
       "line": 1,
       "title": "8. STEP 6: the LLM judge",
-      "description": "👀 **Look here.** The judge reads its criteria from `evals/rubrics/coined-word.md`. Same meaning as the old `flows_as_one_word` rubric, now scored as `coined_word`. eve's judge returns a 0 to 1 score, and `.atLeast(0.5)` is the pass bar."
+      "description": "👀 **Look here.** The judge reads its criteria from `agents/naming/evals/rubrics/coined-word.md`. Same meaning as the old `flows_as_one_word` rubric, now scored as `coined_word`. eve's judge returns a 0 to 1 score, and `.atLeast(0.5)` is the pass bar."
     },
     {
       "file": "ablations/README.md",
@@ -63,7 +63,7 @@
       "description": "👀 **Look here.** eve has no local results page. It prints a summary and writes files under `.eve/evals/<time>/` (or uploads to a service such as Datadog, which needs an account). This script turns the newest run into one HTML page: one row per brief, one column per check, the agent's answer underneath, averages at the bottom.\n\n**Run:** `npm run view` after `npx eve eval core`.\n\n**Evals idea:** never trust a score you can't trace back to the answers behind it."
     },
     {
-      "file": "evals/evals.config.ts",
+      "file": "agents/naming/evals/evals.config.ts",
       "line": 13,
       "title": "11. STEP 13: log every run to Langfuse",
       "description": "👀 **Look here.** eve runs and scores the evals itself; a **reporter** only sends the results somewhere. Ours records each run as a Langfuse dataset run when the Langfuse keys are in `.env`. See `.tours/langfuse.tour` for the full walkthrough."
@@ -75,25 +75,25 @@
       "description": "👀 **Look here.** eve has no environment variable for the eval target: it tests the agent on your laptop unless you pass `--url`. So the target lives in two npm scripts instead.\n\n**Run:**\n- `npm run eval:core` → the 6 core briefs against the agent on your laptop (eve starts it)\n- `npm run eval:live` → the same briefs against the deployed agent on Vercel\n\nBoth upload to Langfuse when `BRAINTRUST_API_KEY` is in `.env`, and `npm run view` shows the newest run either way.\n\n**Evals idea:** run the same eval against local and live. A gap between the two means the deployment differs from what you tested."
     },
     {
-      "file": "agent/instrumentation/langfuse.ts",
+      "file": "agents/naming/agent/instrumentation/langfuse.ts",
       "line": 17,
       "title": "13. STEP 14: trace every session in Langfuse",
       "description": "👀 **Look here.** Agent traces go to Langfuse over OpenTelemetry. See `.tours/langfuse.tour`."
     },
     {
-      "file": "evals/lib/langfuse-reporter.ts",
+      "file": "agents/naming/evals/lib/langfuse-reporter.ts",
       "line": 81,
       "title": "14. STEP 15: each run as a Langfuse dataset run",
       "description": "👀 **Look here.** The reporter turns each eval run into a Langfuse dataset run, so runs compare side by side. See `.tours/langfuse.tour`."
     },
     {
-      "file": "evals/graders/llm-judge/coined-word.ts",
+      "file": "agents/naming/evals/graders/llm-judge/coined-word.ts",
       "line": 5,
       "title": "15. STEP 16: evals as a test suite",
-      "description": "👀 **Look here.** The evals are laid out like a test suite:\n- `evals/core.eval.ts` only wires each brief to the graders, so the ids stay `core/0000`…`core/0005`\n- `evals/data/` holds the briefs\n- `evals/graders/code/` holds deterministic checks: `names-found.ts`, `one-word.ts`\n- `evals/graders/llm-judge/` holds model-graded checks: `coined-word.ts`\n- `evals/rubrics/` holds the criteria: `coined-word.md`\n\n**Naming convention:** a rubric is named after one quality, as a kebab-case noun. A judge is named after its rubric, and a code grader after its check. The score name is the file name in snake_case: `names_found`, `one_word`, `coined_word`. So `flows_as_one_word` is now `coined_word`.\n\n**Run:** `npx eve info`, then `npm run eval:core`.\n\n**Evals idea:** rubrics are data shared by judges. Change the criteria in the `.md` file and the diff shows exactly what changed in what you measure."
+      "description": "👀 **Look here.** The evals are laid out like a test suite:\n- `agents/naming/evals/core.eval.ts` only wires each brief to the graders, so the ids stay `core/0000`…`core/0005`\n- `agents/naming/evals/data/` holds the briefs\n- `agents/naming/evals/graders/code/` holds deterministic checks: `names-found.ts`, `one-word.ts`\n- `agents/naming/evals/graders/llm-judge/` holds model-graded checks: `coined-word.ts`\n- `agents/naming/evals/rubrics/` holds the criteria: `coined-word.md`\n\n**Naming convention:** a rubric is named after one quality, as a kebab-case noun. A judge is named after its rubric, and a code grader after its check. The score name is the file name in snake_case: `names_found`, `one_word`, `coined_word`. So `flows_as_one_word` is now `coined_word`.\n\n**Run:** `npx eve info`, then `npm run eval:core`.\n\n**Evals idea:** rubrics are data shared by judges. Change the criteria in the `.md` file and the diff shows exactly what changed in what you measure."
     },
     {
-      "file": "evals/rubrics/coined-word.md",
+      "file": "agents/naming/evals/rubrics/coined-word.md",
       "line": 1,
       "title": "16. The rubric is data",
       "description": "👀 **Look here.** Line 1 defines the quality in one sentence. Below it is a 0 to 1 scale with anchors. The criteria are unchanged from the old inline judge text; only the location and the name moved. Any judge can load this file with `loadRubric(\"coined-word\")`."

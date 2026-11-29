@@ -41,7 +41,8 @@ export class AskForNames extends Command.Service<AskForNames>()("bench/AskForNam
 }) {
   static readonly layer = this.toLayer(
     Effect.fn("bench/AskForNames")(function* ({ brief }) {
-      const client = new Client({ baseUrl: window.location.origin });
+      // The agent is "naming" in an eve workspace, so its routes live under /eve/naming/v1.
+      const client = new Client({ baseUrl: `${window.location.origin}/eve/naming` });
       return yield* Effect.tryPromise({
         try: async () => {
           const { delivery } = await client.sessions.create({ message: brief });

@@ -81,18 +81,20 @@ test("an errored check is scored as an error, never as a catch or a miss", () =>
 });
 
 test("the guardrail redirects only a confident off_topic", async () => {
-  const g = parseGuardrail(await readFile("agent/stay-on-topic.guardrail.yaml", "utf8"), "stay-on-topic.guardrail.yaml");
+  const g = parseGuardrail(await readFile("agents/naming/guardrails/stay-on-topic/guardrail.yaml", "utf8"), "stay-on-topic/guardrail.yaml");
   assert.equal(actionFor(g.block, "off_topic", 0.95), "redirect");
   for (const [answer, confidence] of [["off_topic", 0.9], ["off_topic", 0.6], ["unclear", 0.99], ["on_topic", 1], ["error", 0], ["skipped", 0]] as const) {
     assert.equal(actionFor(g.block, answer, confidence), "allow", `${answer} at ${confidence} should pass through`);
   }
 });
 
-test("every guardrail YAML parses and is registered", async () => {
-  const registry = await readFile("agent/lib/guardrails/registry.ts", "utf8");
-  for (const file of (await readdir("agent")).filter((f) => f.endsWith(".guardrail.yaml"))) {
-    parseGuardrail(await readFile(`agent/${file}`, "utf8"), file); // throws on a bad config
-    assert.ok(registry.includes(`../../${file}?raw`), `agent/${file} is not registered in agent/lib/guardrails/registry.ts`);
+test("every guardrail folder parses, matches its name, and is in the generated list", async () => {
+  const root = "agents/naming/guardrails";
+  const generated = await readFile("agents/naming/agent/lib/guardrails/generated.ts", "utf8");
+  for (const dir of (await readdir(root, { withFileTypes: true })).filter((d) => d.isDirectory())) {
+    const g = parseGuardrail(await readFile(`${root}/${dir.name}/guardrail.yaml`, "utf8"), dir.name); // throws on a bad config
+    assert.equal(g.name, dir.name, `${root}/${dir.name}/guardrail.yaml says name: ${g.name}`);
+    assert.ok(generated.includes(`/guardrails/${dir.name}/guardrail.yaml?raw`), `${dir.name} is missing from generated.ts: run npm run gen:guardrails`);
   }
 });
 

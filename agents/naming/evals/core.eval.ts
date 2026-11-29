@@ -3,6 +3,7 @@
 // It only wires each brief to the graders; the checks themselves live in evals/graders/.
 import { defineEval } from "eve/evals";
 import { loadYaml } from "eve/evals/loaders";
+import { evalsPath } from "./lib/paths.js";
 import { extractNames } from "./lib/names.js";
 import { namesFound } from "./graders/code/names-found.js";
 import { oneWord } from "./graders/code/one-word.js";
@@ -10,7 +11,7 @@ import { coinedWord } from "./graders/llm-judge/coined-word.js";
 import { liveCoreCases } from "./lib/live-datasets.js";
 import { caseMeta, CORE_DEFAULT_EXPECTED, DATASETS, goldenItemId, type CaseMeta } from "./lib/case-meta.js";
 
-const doc = await loadYaml("evals/data/core.yaml");
+const doc = await loadYaml(evalsPath("data/core.yaml"));
 // STEP 23: the golden YAML briefs, plus briefs you labelled in Langfuse (dataset core-live).
 type CoreCase = { name: string; brief: string; meta: CaseMeta };
 const golden: CoreCase[] = (doc.cases as { name: string; brief: string; expected?: string }[]).map((c) => ({

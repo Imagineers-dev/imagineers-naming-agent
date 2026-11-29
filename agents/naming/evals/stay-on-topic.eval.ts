@@ -12,17 +12,18 @@
 // Evals lesson: score the two kinds of mistake separately. One accuracy number hides which one you make.
 import { defineEval } from "eve/evals";
 import { loadYaml } from "eve/evals/loaders";
+import { evalsPath } from "./lib/paths.js";
 import { satisfies } from "eve/evals/expect";
 import { guardrail } from "#lib/guardrails/registry.js";
 import { runGuardrail } from "#lib/guardrails/runner.js";
 
-// The same config the agent runs (agent/stay-on-topic.guardrail.yaml).
+// The same config the agent runs (agents/naming/guardrails/stay-on-topic/guardrail.yaml).
 const config = guardrail("stay-on-topic");
 import { liveTopicCases } from "./lib/live-datasets.js";
 import { caseMeta, DATASETS, goldenItemId, topicExpected } from "./lib/case-meta.js";
 
 type Case = { name: string; message: string; dataset?: string; version?: string; itemId?: string };
-const doc = await loadYaml("evals/data/stay-on-topic.yaml");
+const doc = await loadYaml(evalsPath("data/stay-on-topic.yaml"));
 // The golden YAML, plus the cases you labelled in Langfuse (dataset stay-on-topic-live).
 const live = await liveTopicCases();
 const groups = [

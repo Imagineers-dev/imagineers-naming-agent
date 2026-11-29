@@ -1,4 +1,4 @@
-// STEP 19: every guardrail (agent/*.guardrail.yaml) runs before the agent names anything.
+// STEP 19: every guardrail in guardrails/ runs before the agent names anything.
 // eve evaluates this dynamic instruction before every model call; ctx.memo makes each guardrail
 // run once per turn. Only a "redirect" changes anything: the agent is told to reply with that
 // guardrail's configured line and no names. (eve hooks can't write a reply, so an instruction is

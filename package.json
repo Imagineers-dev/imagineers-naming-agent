@@ -3,23 +3,24 @@
   "version": "0.0.0",
   "type": "module",
   "imports": {
-    "#*": "./agent/*",
-    "#evals/*": "./evals/*"
+    "#*": "./agents/naming/agent/*",
+    "#evals/*": "./agents/naming/evals/*"
   },
   "scripts": {
-    "build": "eve build",
-    "deploy": "eve deploy",
-    "dev": "eve dev",
-    "eval": "eve eval",
-    "eval:core": "eve eval core",
-    "eval:live": "eve eval core --url https://naming-agent-eve.vercel.app",
-    "start": "eve start",
+    "build": "node scripts/gen-guardrails.mjs && eve build",
+    "deploy": "node scripts/gen-guardrails.mjs && eve deploy",
+    "dev": "node scripts/gen-guardrails.mjs && eve dev --agent naming",
+    "eval": "node scripts/gen-guardrails.mjs && eve eval --agent naming",
+    "eval:core": "node scripts/gen-guardrails.mjs && eve eval core --agent naming",
+    "eval:live": "node scripts/gen-guardrails.mjs && eve eval core --agent naming --url https://naming-agent-eve.vercel.app",
+    "start": "eve start --agent naming",
     "typecheck": "tsc",
     "view": "node scripts/view-evals.mjs",
-    "eval:topic": "eve eval stay-on-topic",
-    "eval:topic:openai": "STAY_ON_TOPIC_PROVIDER=openai eve eval stay-on-topic",
+    "eval:topic": "node scripts/gen-guardrails.mjs && eve eval stay-on-topic --agent naming",
+    "eval:topic:openai": "node scripts/gen-guardrails.mjs && STAY_ON_TOPIC_PROVIDER=openai eve eval stay-on-topic --agent naming",
     "seed:datasets": "node --env-file-if-exists=.env scripts/seed-langfuse-datasets.mts",
-    "test:rows": "node --test evals/lib/eval-row.test.mts"
+    "test:rows": "node --test agents/naming/evals/lib/eval-row.test.mts",
+    "gen:guardrails": "node scripts/gen-guardrails.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",

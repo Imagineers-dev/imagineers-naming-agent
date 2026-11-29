@@ -2,6 +2,8 @@
 
 This project uses the eve framework: an agent is a directory of files under `agent/`, and eve compiles and runs it.
 
+**This repo is an eve agent workspace with one agent, `naming`.** Everything about it lives in `agents/naming/`: `agent/` (eve's slots; all agent code in `agent/lib/`), `guardrails/<name>/guardrail.yaml` (config), and `evals/` (its evals). Read every `agent/...` path below as `agents/naming/agent/...`. Run eve commands through the npm scripts (they pass `--agent naming` and regenerate the guardrail list), or from `agents/naming/`. Propose any change to this folder structure as a tree and wait for approval before moving files.
+
 For a content-only change to the root agent's identity, purpose, tone, or response guidelines, edit its existing authored instructions. Fresh projects use `agent/instructions.md`; a project may instead use `agent/instructions.ts` or files under `agent/instructions/`. You do not need to read the framework docs for a content-only instructions change. A fresh project already has its selected model in `agent/agent.ts`; preserve that file unless the user asks to change the model.
 
 ## Read the docs before writing code
