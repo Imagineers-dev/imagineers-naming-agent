@@ -1,8 +1,147 @@
-body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
-textarea, select { width: 100%; font: inherit; padding: 0.5rem; box-sizing: border-box; }
-label { display: block; font-weight: 600; margin: 1rem 0 0.25rem; }
-button { margin-top: 1rem; font: inherit; padding: 0.5rem 1rem; cursor: pointer; }
-button:disabled { cursor: wait; }
-pre { white-space: pre-wrap; background: #f4f4f5; padding: 0.75rem; border-radius: 4px; }
-.error { color: #b91c1c; }
-.hint { color: #52525b; font-size: 0.9rem; }
+/* Naming studio: warm paper by day, ink by night. Plain CSS, no framework. */
+:root {
+  --bg: #f6f2ea;
+  --bg-glow: #f3dcc6;
+  --surface: #fffdf8;
+  --ink: #1d1a16;
+  --muted: #6f675c;
+  --line: #e4dccf;
+  --accent: #c2410c;
+  --accent-2: #9a3412;
+  --accent-soft: #fbe5d6;
+  --danger: #b42318;
+  --shadow: 0 1px 2px rgb(60 40 20 / 0.06), 0 12px 32px -12px rgb(60 40 20 / 0.18);
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12100e;
+    --bg-glow: #3a1d0f;
+    --surface: #1b1815;
+    --ink: #f3ede4;
+    --muted: #a39a8d;
+    --line: #2e2924;
+    --accent: #fb923c;
+    --accent-2: #fdba74;
+    --accent-soft: #3a2214;
+    --danger: #f97066;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 400 16px/1.6 var(--sans);
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, var(--bg-glow), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 10%, color-mix(in oklab, var(--bg-glow) 50%, transparent), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 60rem; margin: 0 auto; padding: clamp(3rem, 9vw, 7rem) clamp(1.25rem, 5vw, 3rem) 6rem; }
+
+/* Hero */
+.hero { animation: rise 0.9s var(--ease) both; }
+.eyebrow { margin: 0 0 1rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+h1 {
+  margin: 0;
+  font: 400 clamp(3.2rem, 9vw, 6.5rem)/0.95 var(--display);
+  font-variation-settings: "opsz" 144;
+  letter-spacing: -0.035em;
+}
+h1 em { font-style: italic; color: var(--accent); }
+.lede { max-width: 34rem; margin: 1.5rem 0 0; font-size: 1.15rem; color: var(--muted); }
+
+/* Composer */
+.composer {
+  margin-top: 3rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s, box-shadow 0.3s var(--ease);
+  animation: rise 0.9s 0.1s var(--ease) both;
+}
+.composer:focus-within { border-color: color-mix(in oklab, var(--accent) 55%, var(--line)); box-shadow: var(--shadow), 0 0 0 5px color-mix(in oklab, var(--accent) 14%, transparent); }
+.idea {
+  display: block; width: 100%; min-height: 9rem; resize: vertical;
+  padding: 1.6rem 1.75rem 1rem; border: 0; outline: 0; background: transparent; color: inherit;
+  font: 400 1.35rem/1.5 var(--display);
+}
+.idea::placeholder { color: color-mix(in oklab, var(--muted) 70%, transparent); }
+.composer-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 0.9rem 1rem 1rem 1.5rem; border-top: 1px solid var(--line); }
+.pills { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: color-mix(in oklab, var(--line) 55%, transparent); }
+.pill {
+  border: 0; border-radius: 999px; padding: 0.45rem 0.95rem; cursor: pointer;
+  background: transparent; color: var(--muted); font: 500 0.88rem var(--sans);
+  transition: background 0.25s var(--ease), color 0.2s, box-shadow 0.25s;
+}
+.pill:hover { color: var(--ink); }
+.pill[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.go {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  border: 0; border-radius: 999px; padding: 0.8rem 1.4rem; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+  font: 600 0.98rem var(--sans);
+  box-shadow: 0 8px 20px -8px color-mix(in oklab, var(--accent) 70%, transparent);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s, opacity 0.2s;
+}
+@media (prefers-color-scheme: dark) { .go { color: #1b0f07; } }
+.go:hover:enabled { transform: translateY(-1px); box-shadow: 0 12px 26px -10px color-mix(in oklab, var(--accent) 80%, transparent); }
+.go:disabled { opacity: 0.45; cursor: not-allowed; }
+.go kbd { font: 500 0.75rem var(--sans); opacity: 0.7; }
+
+/* Cards */
+.cards { list-style: none; margin: 3.5rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.card {
+  position: relative; display: flex; flex-direction: column; gap: 0.6rem;
+  min-height: 13rem; padding: 1.5rem 1.6rem 1.25rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow);
+  animation: rise 0.7s calc(var(--i) * 90ms) var(--ease) both;
+  transition: transform 0.35s var(--ease), border-color 0.2s;
+}
+.card:hover { transform: translateY(-4px); border-color: color-mix(in oklab, var(--accent) 40%, var(--line)); }
+.card:first-child { grid-column: 1 / -1; min-height: 11rem; background: linear-gradient(135deg, var(--surface), var(--accent-soft)); }
+.card-index { font: 500 0.78rem var(--mono); color: var(--accent); letter-spacing: 0.08em; }
+.card-name { margin: 0; font: 500 clamp(2rem, 4vw, 2.6rem)/1.05 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.card:first-child .card-name { font-size: clamp(2.6rem, 6vw, 3.6rem); }
+.card-why { margin: 0; color: var(--muted); font-size: 0.97rem; }
+.card-foot { margin-top: auto; padding-top: 0.75rem; }
+.chip { display: inline-block; margin-left: 0.6rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: 500 0.75rem var(--sans); }
+.chip-muted { margin-left: 0; background: color-mix(in oklab, var(--line) 60%, transparent); color: var(--muted); }
+
+/* Loading */
+.loading-line { margin: 3.5rem 0 0; font: italic 400 1.3rem var(--display); color: var(--muted); }
+.loading .cards { margin-top: 1.25rem; }
+.dots span { animation: blink 1.4s infinite both; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+.card-ghost { box-shadow: none; animation: rise 0.6s calc(var(--i) * 90ms) var(--ease) both, breathe 2.4s calc(var(--i) * 160ms) ease-in-out infinite; }
+.ghost {
+  display: block; height: 0.9rem; border-radius: 8px;
+  background: linear-gradient(90deg, var(--line) 0%, color-mix(in oklab, var(--accent-soft) 80%, var(--line)) 50%, var(--line) 100%);
+  background-size: 200% 100%; animation: shimmer 1.6s linear infinite;
+}
+.ghost-sm { width: 2rem; }
+.ghost-lg { width: 70%; height: 2.4rem; margin-top: 0.4rem; }
+.ghost-md { width: 85%; }
+
+/* Errors and drawer */
+.error { margin: 2.5rem 0 0; padding: 1rem 1.25rem; border-radius: 14px; color: var(--danger); background: color-mix(in oklab, var(--danger) 10%, transparent); animation: rise 0.5s var(--ease) both; }
+.drawer { margin-top: 4rem; border-top: 1px solid var(--line); padding-top: 1.25rem; color: var(--muted); }
+.drawer summary { cursor: pointer; font: 600 0.8rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; }
+.drawer h4 { margin: 1.5rem 0 0.5rem; font: 600 0.85rem var(--sans); color: var(--ink); }
+.drawer pre { margin: 0; padding: 1rem 1.25rem; white-space: pre-wrap; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font: 0.85rem/1.6 var(--mono); color: var(--ink); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes breathe { 50% { opacity: 0.6; } }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

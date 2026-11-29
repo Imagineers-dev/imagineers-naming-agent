@@ -1,7 +1,9 @@
 # Naming agent test bench (ui/)
 
-A plain Effect UI page for trying briefs on the naming agent while the evals are built.
-Type an idea, optionally pick a domain mode, press **Get names**.
+An Effect UI page for trying briefs on the naming agent while the evals are built.
+Type an idea, optionally pick a domain mode, press **Find names** (or Cmd/Ctrl+Enter), and the
+names come back as cards. The raw reply and the exact message sent sit in the "For evals" drawer.
+Plain CSS, light and dark modes, no UI framework beyond Effect UI.
 
 ## Run it locally
 

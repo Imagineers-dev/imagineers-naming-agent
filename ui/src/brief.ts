@@ -1,11 +1,12 @@
 // What the page sends to the agent. Kept apart from the view so it's easy to see, and to copy
 // a brief from here into evals/data/*.yaml: the agent gets exactly this text, nothing else.
+// "Any" sends the idea as typed, with no domain line.
 
 export const domainModes = [
-  { value: "", label: "Not set (send the idea as typed)" },
-  { value: "new", label: "I need a new domain" },
-  { value: "have", label: "I already have a domain" },
-  { value: "none", label: "No domain needed (internal tool, no website)" },
+  { value: "", label: "Any" },
+  { value: "new", label: "Need a domain" },
+  { value: "have", label: "Have a domain" },
+  { value: "none", label: "No domain" },
 ] as const;
 
 const domainLines: Record<string, string> = {

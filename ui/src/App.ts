@@ -1,13 +1,14 @@
-// The whole test bench: one Effect UI component. Type an idea, optionally pick a domain mode,
-// press Get names. The page sends one plain message to the agent in a fresh session, the same
-// way an eval does (t.send(brief)), then shows the names the evals' parser finds and the reply.
+// The test bench: one Effect UI component. Type an idea, optionally pick a domain mode, press
+// Find names (or Cmd/Ctrl+Enter). The page sends one plain message to the agent in a fresh
+// session, the same way an eval does (t.send(brief)), and shows the names as cards.
 import { Command, Component, UiSchema } from "@effect/ui";
 import { Button } from "@effect/ui-kit";
 import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { Client } from "eve/client";
-import { extractNames } from "../../evals/lib/names.ts";
 import { buildBrief, domainModes } from "./brief.ts";
+import { EvalDrawer, LoadingCards, NameCards } from "./Cards.ts";
+import { readIdeas } from "./reply.ts";
 
 export const AppMessage = UiSchema.TaggedEnum({
   UpdatedIdea: { value: Schema.String },
@@ -86,39 +87,51 @@ const AppNoDeps = Html.component({
 
   view: (h, model) => {
     const running = model.status === "Running";
-    const names = extractNames(model.reply);
-    return h.main.children(
-      h.h1.children("Tell me about your product"),
-      h.p.class("hint").children("Naming agent test bench. Each press starts a new session."),
-      h.form.attr("novalidate", "").on("submit", AppMessage.SubmittedBrief()).children(
-        h.label.attr("for", "idea").children("Your idea"),
-        h.textarea
-          .attr("id", "idea")
-          .attr("rows", "5")
-          .attr("placeholder", "A meal-planning app for parents of picky eaters…")
-          .value(model.idea)
-          .on("input", ({ value }) => AppMessage.UpdatedIdea({ value })),
-        h.label.attr("for", "domain").children("Domain mode (optional)"),
-        h.select
-          .attr("id", "domain")
-          .value(model.domainMode)
-          .on("change", ({ value }) => AppMessage.PickedDomainMode({ value }))
-          .children(...domainModes.map((m) => h.option.attr("value", m.value).children(m.label))),
-        Button(h, { props: { type: "submit", disabled: running || model.idea.trim() === "" } })
-          .children(running ? "Asking the agent…" : "Get names"),
+    const ideas = readIdeas(model.reply);
+    return h.main.class("page").children(
+      h.header.class("hero").children(
+        h.p.class("eyebrow").children("Naming studio · test bench"),
+        h.h1.children("Name your ", h.em.children("idea"), "."),
+        h.p.class("lede").children(
+          "Tell me what you're building and who it's for. I'll come back with five names worth saying out loud.",
+        ),
       ),
+      h.form.class("composer").attr("novalidate", "").on("submit", AppMessage.SubmittedBrief()).children(
+        h.textarea
+          .class("idea")
+          .attr("aria-label", "Your idea")
+          .attr("rows", "4")
+          .attr("placeholder", "A meal-planning app for parents of picky eaters. It suggests weekly dinners the whole family will actually eat.")
+          .value(model.idea)
+          .on("input", ({ value }) => AppMessage.UpdatedIdea({ value }))
+          .on(
+            "keydown",
+            ({ key, meta, ctrl }) => (key === "Enter" && (meta || ctrl) ? AppMessage.SubmittedBrief() : undefined),
+            { preventDefault: true },
+          ),
+        h.div.class("composer-bar").children(
+          h.div.class("pills").attr("role", "group").attr("aria-label", "Domain").children(
+            ...domainModes.map((m) =>
+              h.button
+                .class("pill")
+                .attr("type", "button")
+                .attr("aria-pressed", String(model.domainMode === m.value))
+                .on("click", AppMessage.PickedDomainMode({ value: m.value }))
+                .children(m.label),
+            ),
+          ),
+          Button(h, { props: { type: "submit", disabled: running || model.idea.trim() === "" } })
+            .class("go")
+            .children(running ? "Naming…" : "Find names", h.kbd.children("⌘↵")),
+        ),
+      ),
+      running && LoadingCards(h),
       model.status === "Failed" && h.p.class("error").children(model.error),
       model.status === "Done" &&
-        h.section.children(
-          h.h2.children(`Names (${names.length} found by the evals' parser)`),
-          names.length === 0
-            ? h.p.class("error").children("The parser found no names. The core eval would fail this reply.")
-            : h.ol.children(...names.map((name) => h.li.children(name))),
-          h.h2.children("Full reply"),
-          h.pre.children(model.reply),
-        ),
-      model.sent !== "" &&
-        h.details.children(h.summary.children("Message sent to the agent"), h.pre.children(model.sent)),
+        (ideas.length === 0
+          ? h.p.class("error").children("The agent answered, but no names could be read from it. The core eval would fail this reply.")
+          : NameCards(h, ideas)),
+      model.sent !== "" && EvalDrawer(h, { sent: model.sent, reply: model.reply, found: ideas.length }),
     );
   },
 });
