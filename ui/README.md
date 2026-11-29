@@ -35,3 +35,14 @@ names that `evals/lib/names.ts` pulls out of the reply.
 - `ui/` is in `.vercelignore`, so `eve deploy` ships the agent exactly as before.
 - Effect UI is a public preview from pkg.pr.new, pinned to commit `4ac356c`. To move to a newer
   snapshot, change that SHA in `package.json` for both `@effect/ui` and `@effect/ui-kit`.
+
+## Against the deployed agent
+
+```bash
+cd ui && EVE_URL=https://naming-agent-eve.vercel.app npm run dev
+```
+
+Vite signs each forwarded request with your Vercel OIDC token from the repo's `.env.local`
+(refresh it with `vercel env pull .env.local` when it expires). The "For evals" drawer reads
+verdicts from your local log, so against the deployed agent it shows none; they're in the Vercel
+logs instead.
