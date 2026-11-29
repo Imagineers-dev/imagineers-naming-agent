@@ -33,25 +33,25 @@ eve deploy
 
 `eve deploy` links a Vercel project if needed and deploys the agent to production. See the [eve deployment documentation](https://eve.dev/docs/guides/deployment/vercel) for authentication, environment variables, and deployment options.
 
-## Stay on topic (input guardrail)
+## Guardrails (stay on topic)
 
-Before the agent names anything, a decision model checks that the message is a naming request
-(`agent/instructions/stay-on-topic.ts`). Off topic and more than 90% sure: a one-line redirect.
-Unclear, unsure, timed out or failed: one follow-up question. On topic: names as usual.
+Each guardrail is a YAML file in `agent/lib/guardrails/config/` (question, answers, which answers
+block and above what confidence, the reply, the timeout, the default model), registered with one
+line in `agent/lib/guardrails/registry.ts`. The agent and the eval read the same file.
 
-Add to `.env` (keys are never logged):
+`stay-on-topic` redirects only a clearly off-topic message (`off_topic` above 0.9). Everything else,
+including unclear or short briefs and timeouts, goes to the agent, whose intake decides on a
+follow-up.
 
 | Variable | What it does |
 | --- | --- |
-| `JEV_API_KEY` | TypeSafe Jev key (default provider). `TYPESAFE_AI_API_KEY` also works. |
+| `JEV_API_KEY` | TypeSafe Jev key. `TYPESAFE_AI_API_KEY` also works. |
 | `OPENAI_API_KEY` | OpenAI key, for the Decisions API. |
-| `STAY_ON_TOPIC_PROVIDER` | `jev` (default) or `openai`. |
+| `STAY_ON_TOPIC_PROVIDER` | `jev` or `openai`, overriding the YAML for one run. |
 | `STAY_ON_TOPIC_SHADOW` | `1` = log verdicts only, never change the reply. |
 
-Without a key for the chosen provider the guardrail is off and the agent behaves as before.
-Every verdict goes to the console and to `.eve/stay-on-topic/verdicts.jsonl`.
-
-Eval it (no agent turns, the check only):
+Without a key for the chosen provider, the guardrail is off. Every verdict goes to the console and
+to `.eve/guardrails/verdicts.jsonl`. Eval it (no agent turns, the check only), on demand:
 
 ```bash
 npm run eval:topic          # Jev

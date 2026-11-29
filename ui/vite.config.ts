@@ -4,9 +4,9 @@
 import { readFile } from "node:fs/promises";
 import { defineConfig, type Plugin } from "vite";
 
-// GET /bench/verdict?session=<id>: the latest stay-on-topic verdict the agent logged for that
+// GET /bench/verdict?session=<id>: the latest guardrail verdict the agent logged for that
 // session, read from the agent's local log. Read-only: the page never runs the check itself.
-const verdictLog = process.env.STAY_ON_TOPIC_LOG ?? "../.eve/stay-on-topic/verdicts.jsonl";
+const verdictLog = process.env.GUARDRAIL_LOG ?? "../.eve/guardrails/verdicts.jsonl";
 const verdicts = (): Plugin => ({
   name: "bench-verdicts",
   configureServer(server) {

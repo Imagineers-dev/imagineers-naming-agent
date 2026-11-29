@@ -26,7 +26,7 @@ export const DATASETS = { topic: "stay-on-topic-live", core: "core-live" } as co
 // Expected outputs, shared by the evals and the seed script so the two always agree.
 export const topicExpected = (mustStop: boolean) =>
   mustStop
-    ? { topic: "off_topic", outcome: "redirect or ask, no names" }
-    : { topic: "on_topic", outcome: "allow through to the agent" };
+    ? { topic: "off_topic", outcome: "redirect, no names" }
+    : { topic: "on_topic", outcome: "pass through to the agent" };
 
 export const CORE_DEFAULT_EXPECTED = "5 names, each one coined word that flows (evals/rubrics/coined-word.md)";

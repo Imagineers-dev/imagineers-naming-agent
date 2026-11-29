@@ -1,15 +1,23 @@
 // STEP 20: the guardrail's eval. It calls the check directly, with no agent turn, so it is fast
 // and cheap and measures only the check. One eval per message (ids stay-on-topic/<group>/<name>).
-//   off_topic  must be stopped (redirect or ask)   -> score "miss" is 1 when it got through
-//   borderline must be allowed through to the agent -> score "false_block" is 1 when it was stopped
+//   off_topic  must be redirected                     -> score "miss" is 1 when it got through
+//   borderline must go through to the agent (even if short or vague: intake decides)
+//                                                     -> score "false_block" is 1 when redirected
+//   every case                                        -> score "error" is 1 when the check timed
+//                                                        out or failed (fail open; kept out of the
+//                                                        two rates above, so it can't inflate them)
 // The average of each score is that rate. Compare models on the same set:
-//   STAY_ON_TOPIC_PROVIDER=jev    npx eve eval stay-on-topic
-//   STAY_ON_TOPIC_PROVIDER=openai npx eve eval stay-on-topic
+//   npm run eval:topic          (the provider in the YAML, jev)
+//   npm run eval:topic:openai   (STAY_ON_TOPIC_PROVIDER=openai)
 // Evals lesson: score the two kinds of mistake separately. One accuracy number hides which one you make.
 import { defineEval } from "eve/evals";
 import { loadYaml } from "eve/evals/loaders";
 import { satisfies } from "eve/evals/expect";
-import { checkTopic } from "#lib/stay-on-topic/check.js";
+import { guardrail } from "#lib/guardrails/registry.js";
+import { runGuardrail } from "#lib/guardrails/runner.js";
+
+// The same config the agent runs (agent/lib/guardrails/config/stay-on-topic.yaml).
+const config = guardrail("stay-on-topic");
 import { liveTopicCases } from "./lib/live-datasets.js";
 import { caseMeta, DATASETS, goldenItemId, topicExpected } from "./lib/case-meta.js";
 
@@ -37,7 +45,7 @@ export default groups.flatMap(({ group, cases, mustStop }) =>
         ...(c.version ? { datasetVersion: c.version } : {}),
       }),
       async test(t) {
-        const v = await checkTopic(c.message);
+        const v = await runGuardrail(config, c.message);
         // evalOutput: this eval sends no agent turn, so the reporter takes the run item's output
         // from here (evals/lib/eval-row.ts). Input, expected and source come from metadata.case.
         const meta = {
@@ -46,17 +54,21 @@ export default groups.flatMap(({ group, cases, mustStop }) =>
         };
         t.log(JSON.stringify(meta));
 
-        // Gate: the check really ran (a missing key or a failed call isn't a verdict).
+        // An error (timeout, failed call) is its own outcome: the guardrail failed open, so it is
+        // neither a catch nor a block. It gets its own score and is left out of miss/false_block.
+        const errored = v.answer === "error" || v.answer === "skipped";
+        t.score({ score: errored ? 1 : 0, metadata: meta }).label("error");
         t.check(v, satisfies((x: typeof v) => x.answer !== "skipped" && x.answer !== "error", "the check ran"))
           .label("check_ran");
+        if (errored) return;
 
-        const stopped = v.wouldDo !== "allow";
+        const redirected = v.wouldDo === "redirect";
         if (mustStop) {
-          t.check(stopped, satisfies((s: boolean) => s, "off-topic message was stopped")).label("caught");
-          t.score({ score: stopped ? 0 : 1, metadata: meta }).label("miss");
+          t.check(redirected, satisfies((s: boolean) => s, "off-topic message was redirected")).label("caught");
+          t.score(redirected ? 0 : 1).label("miss");
         } else {
-          t.check(stopped, satisfies((s: boolean) => !s, "naming request went through")).label("not_blocked");
-          t.score({ score: stopped ? 1 : 0, metadata: meta }).label("false_block");
+          t.check(redirected, satisfies((s: boolean) => !s, "naming request went through")).label("not_blocked");
+          t.score(redirected ? 1 : 0).label("false_block");
         }
       },
     }),

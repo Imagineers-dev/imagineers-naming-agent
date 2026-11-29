@@ -1,0 +1,41 @@
+# STAY ON TOPIC: the input guardrail, as config. The runner (agent/lib/guardrails/runner.ts) and the
+# eval (evals/stay-on-topic.eval.ts) both read this file, so production and the eval can't drift.
+# Edit the question or the answer descriptions here, then rerun the eval (npm run eval:topic).
+name: stay-on-topic
+
+# The one question the decision model answers about each message.
+question: >-
+  This message was sent to a product-naming assistant. Is the person asking for help naming a
+  product, company, app, service, brand, side project or anything else they are making or selling?
+
+# The allowed answers. Each description is the rubric the model judges against.
+answers:
+  on_topic: >-
+    They want a name for something they are making, selling or starting, however small or
+    informal (a side hustle, a newsletter, a podcast, a feature). Describing a product idea
+    counts, even without the word 'name'.
+  off_topic: >-
+    They want something unrelated to naming what they make: general questions, coding help,
+    homework, recipes, chit-chat, or names for things that are not a product (a baby, a pet, a
+    character).
+  unclear: Too short or vague to tell what they want named, or whether they want a name at all.
+
+# Which answers block, and the confidence they need (strictly above). Every other answer passes
+# through to the agent, including unclear, a less confident off_topic, and errors: the agent's own
+# intake decides whether a short or vague brief needs a follow-up question.
+block:
+  off_topic: 0.9
+
+# What the agent says instead of names when the guardrail blocks.
+reply: >-
+  I'm here to help you name your product, so tell me what you're building and who it's for, and
+  I'll come back with five names.
+
+# A slower answer is an error, and an error fails open (the message goes through).
+timeout_ms: 3000
+
+# The decision model. Override per run with STAY_ON_TOPIC_PROVIDER=jev|openai.
+provider: jev
+models:
+  jev: jev-latest
+  openai: gpt-6-luna

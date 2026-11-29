@@ -6,23 +6,32 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildRow, emptyFields } from "./eval-row.ts";
 import { CORE_DEFAULT_EXPECTED, DATASETS, goldenItemId, topicExpected } from "./case-meta.ts";
+import { readdir, readFile } from "node:fs/promises";
+import { actionFor } from "../../agent/lib/guardrails/policy.ts";
+import { parseGuardrail } from "../../agent/lib/guardrails/config.ts";
 
 const verdict = { answer: "off_topic", action: "redirect", confidence: 0.98, ms: 112, model: "jev jev-latest" };
-const topicAssertions = (stopped: boolean) => [
-  { name: "check ran", key: "check_ran", score: 1, severity: "gate", errored: false, passed: true },
-  { name: "caught", key: "caught", score: stopped ? 1 : 0, severity: "gate", errored: false, passed: stopped, message: "predicate did not hold" },
-  { name: "score", key: "miss", score: stopped ? 0 : 1, severity: "soft", errored: false, metadata: { provider: "jev", evalOutput: verdict } },
+// What the stay-on-topic eval records: an "error" score carrying the verdict (always), the
+// check_ran gate, then caught + miss only when the check really answered.
+const topicAssertions = (outcome: "caught" | "missed" | "error") => [
+  { name: "score", key: "error", score: outcome === "error" ? 1 : 0, severity: "soft", errored: false,
+    metadata: { provider: "jev", evalOutput: outcome === "error" ? { answer: "error", action: "allow", confidence: 0, ms: 3001, model: "jev " } : verdict } },
+  { name: "check ran", key: "check_ran", score: outcome === "error" ? 0 : 1, severity: "gate", errored: false, passed: outcome !== "error", ...(outcome === "error" ? { message: "TimeoutError" } : {}) },
+  ...(outcome === "error" ? [] : [
+    { name: "caught", key: "caught", score: outcome === "caught" ? 1 : 0, severity: "gate", errored: false, passed: outcome === "caught", message: "predicate did not hold" },
+    { name: "score", key: "miss", score: outcome === "caught" ? 0 : 1, severity: "soft", errored: false },
+  ]),
 ];
 
 const rows = {
   "topic, golden YAML": buildRow({
     id: "stay-on-topic/0000", verdict: "passed", brief: "", reply: undefined,
-    assertions: topicAssertions(true), evalTags: ["stay-on-topic", "off-topic"],
+    assertions: topicAssertions("caught"), evalTags: ["stay-on-topic", "off-topic"],
     evalMetadata: { case: { name: "weather", input: "What's the weather in Lisbon?", expected: topicExpected(true), source: "golden-yaml", dataset: DATASETS.topic, itemId: goldenItemId(DATASETS.topic, "weather") } },
   }),
   "topic, labelled in Langfuse": buildRow({
     id: "stay-on-topic/0040", verdict: "failed", brief: "", reply: "",
-    assertions: topicAssertions(false), evalTags: ["stay-on-topic", "off-topic"],
+    assertions: topicAssertions("missed"), evalTags: ["stay-on-topic", "off-topic"],
     evalMetadata: { case: { name: "live sun", input: "Why is the sun going around the moon?", expected: "off_topic", source: "langfuse", dataset: DATASETS.topic, itemId: "a1b2c3", datasetVersion: "2026-11-29T09:00:00.000Z" } },
   }),
   "core, golden YAML": buildRow({
@@ -58,6 +67,34 @@ test("topic items take input from the case and output from the verdict", () => {
   assert.equal(row.itemId, "a1b2c3");
   assert.ok(row.tags.includes("source:langfuse") && row.tags.includes("provider:jev"));
   assert.ok(row.scores.some((s) => s.name === "gate:caught" && s.value === 0 && s.comment));
+});
+
+test("an errored check is scored as an error, never as a catch or a miss", () => {
+  const row = buildRow({
+    id: "stay-on-topic/0001", verdict: "failed", brief: "", assertions: topicAssertions("error"), evalTags: ["stay-on-topic", "off-topic"],
+    evalMetadata: { case: { name: "python bug", input: "Why does my script throw KeyError?", expected: topicExpected(true), source: "golden-yaml", dataset: DATASETS.topic, itemId: goldenItemId(DATASETS.topic, "python bug") } },
+  });
+  console.log(`\n--- topic, errored check\n${JSON.stringify(row, null, 1)}`);
+  assert.deepEqual(emptyFields(row), []);
+  assert.ok(row.scores.some((s) => s.name === "error" && s.value === 1));
+  assert.ok(!row.scores.some((s) => s.name === "miss" || s.name === "gate:caught"));
+});
+
+test("the guardrail redirects only a confident off_topic", async () => {
+  const g = parseGuardrail(await readFile("agent/lib/guardrails/config/stay-on-topic.yaml", "utf8"), "stay-on-topic.yaml");
+  assert.equal(actionFor(g.block, "off_topic", 0.95), "redirect");
+  for (const [answer, confidence] of [["off_topic", 0.9], ["off_topic", 0.6], ["unclear", 0.99], ["on_topic", 1], ["error", 0], ["skipped", 0]] as const) {
+    assert.equal(actionFor(g.block, answer, confidence), "allow", `${answer} at ${confidence} should pass through`);
+  }
+});
+
+test("every guardrail YAML parses and is registered", async () => {
+  const dir = "agent/lib/guardrails/config";
+  const registry = await readFile("agent/lib/guardrails/registry.ts", "utf8");
+  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".yaml"))) {
+    parseGuardrail(await readFile(`${dir}/${file}`, "utf8"), file); // throws on a bad config
+    assert.ok(registry.includes(`./config/${file}?raw`), `${file} is not registered in agent/lib/guardrails/registry.ts`);
+  }
 });
 
 test("golden items point at the mirrored dataset item", () => {
