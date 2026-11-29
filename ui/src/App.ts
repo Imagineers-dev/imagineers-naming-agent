@@ -7,14 +7,15 @@ import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { Client } from "eve/client";
 import { buildBrief, domainModes } from "./brief.ts";
-import { EvalDrawer, LoadingCards, NameCards } from "./Cards.ts";
+import { EvalDrawer, LoadingCards, NameCards, Nudge } from "./Cards.ts";
 import { readIdeas } from "./reply.ts";
+import { fetchVerdict, Verdict } from "./verdict.ts";
 
 export const AppMessage = UiSchema.TaggedEnum({
   UpdatedIdea: { value: Schema.String },
   PickedDomainMode: { value: Schema.String },
   SubmittedBrief: {},
-  SucceededAskForNames: { reply: Schema.String },
+  SucceededAskForNames: { reply: Schema.String, verdict: Schema.NullOr(Verdict) },
   FailedAskForNames: { error: Schema.String },
 });
 export type AppMessage = typeof AppMessage.Type;
@@ -28,6 +29,7 @@ export const AppModel = Schema.Struct({
   sent: Schema.String,
   reply: Schema.String,
   error: Schema.String,
+  verdict: Schema.NullOr(Verdict),
 });
 export type AppModel = typeof AppModel.Type;
 
@@ -43,7 +45,10 @@ export class AskForNames extends Command.Service<AskForNames>()("bench/AskForNam
       return yield* Effect.tryPromise({
         try: async () => {
           const { delivery } = await client.sessions.create({ message: brief });
-          return await delivery.result();
+          const result = await delivery.result();
+          // The stay-on-topic verdict the agent logged for this session (null if none).
+          const verdict = await fetchVerdict(result.sessionId).catch(() => null);
+          return { result, verdict };
         },
         catch: (cause) => String(cause),
       }).pipe(
@@ -52,9 +57,9 @@ export class AskForNames extends Command.Service<AskForNames>()("bench/AskForNam
             AppMessage.FailedAskForNames({
               error: `Couldn't reach the agent. Is \`npm run dev\` running in the repo root? (${error})`,
             }),
-          onSuccess: (result) =>
+          onSuccess: ({ result, verdict }) =>
             result.status === "completed"
-              ? AppMessage.SucceededAskForNames({ reply: result.reply ?? "" })
+              ? AppMessage.SucceededAskForNames({ reply: result.reply ?? "", verdict })
               : AppMessage.FailedAskForNames({
                   error: `The turn ended as "${result.status}". ${result.error?.message ?? ""}`.trim(),
                 }),
@@ -69,7 +74,7 @@ const AppNoDeps = Html.component({
   model: AppModel,
   message: AppMessage,
 }).make({
-  init: () => ({ idea: "", domainMode: "", status: "Idle", sent: "", reply: "", error: "" }),
+  init: () => ({ idea: "", domainMode: "", status: "Idle", sent: "", reply: "", error: "", verdict: null }),
 
   update: {
     UpdatedIdea: ($, { value }) => $.evolve({ idea: value }),
@@ -77,11 +82,11 @@ const AppNoDeps = Html.component({
     SubmittedBrief: ($) => {
       if ($.model.status === "Running" || $.model.idea.trim() === "") return $.model;
       const brief = buildBrief($.model.idea, $.model.domainMode);
-      return $.evolve({ status: "Running", sent: brief, reply: "", error: "" }).run(
+      return $.evolve({ status: "Running", sent: brief, reply: "", error: "", verdict: null }).run(
         AskForNames.make({ brief }),
       );
     },
-    SucceededAskForNames: ($, { reply }) => $.evolve({ status: "Done", reply }),
+    SucceededAskForNames: ($, { reply, verdict }) => $.evolve({ status: "Done", reply, verdict }),
     FailedAskForNames: ($, { error }) => $.evolve({ status: "Failed", error }),
   },
 
@@ -127,11 +132,13 @@ const AppNoDeps = Html.component({
       ),
       running && LoadingCards(h),
       model.status === "Failed" && h.p.class("error").children(model.error),
-      model.status === "Done" &&
+      model.status === "Done" && model.verdict !== null && model.verdict.action !== "allow"
+        ? Nudge(h, model.reply)
+        : model.status === "Done" &&
         (ideas.length === 0
           ? h.p.class("error").children("The agent answered, but no names could be read from it. The core eval would fail this reply.")
           : NameCards(h, ideas)),
-      model.sent !== "" && EvalDrawer(h, { sent: model.sent, reply: model.reply, found: ideas.length }),
+      model.sent !== "" && EvalDrawer(h, { sent: model.sent, reply: model.reply, found: ideas.length, verdict: model.verdict }),
     );
   },
 });

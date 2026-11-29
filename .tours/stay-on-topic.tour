@@ -1,0 +1,126 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Stay on topic: an input guardrail with its own eval",
+  "steps": [
+    {
+      "file": "agent/lib/stay-on-topic/decide.ts",
+      "line": 44,
+      "title": "1. One decide() for two models",
+      "description": "👀 **Look here.** `decideTopic` asks one question with three fixed answers (`on_topic`, `off_topic`, `unclear`) and returns the answer plus its probability as `confidence`. It uses eve's own `decide()`, and the model is either Jev (`@ai-sdk/typesafe-ai`, `jev-latest`) or OpenAI's Decisions API (`@ai-sdk/openai`, `gpt-6-luna`). `STAY_ON_TOPIC_PROVIDER` picks one.\n\n**Evals idea:** hide the model behind one function. Then the same eval can compare two models, and swapping one is a config change."
+    },
+    {
+      "file": "agent/lib/stay-on-topic/decide.ts",
+      "line": 22,
+      "title": "2. Keys come from the environment",
+      "description": "👀 **Look here.** Jev reads `JEV_API_KEY` (or the provider's own `TYPESAFE_AI_API_KEY`), and OpenAI reads `OPENAI_API_KEY`. The keys are passed straight to the provider and never logged."
+    },
+    {
+      "file": "agent/lib/stay-on-topic/decide.ts",
+      "line": 31,
+      "title": "3. The question is the rubric",
+      "description": "👀 **Look here.** The three answer descriptions are what the model judges against. \"A name for my dog-walking side hustle\" is spelled out as on topic, and a baby or pet name as off topic.\n\n**Evals idea:** when the eval shows a wrong verdict, this is the first thing to edit. Change it, rerun the eval, and compare the two rates."
+    },
+    {
+      "file": "agent/lib/stay-on-topic/check.ts",
+      "line": 31,
+      "title": "4. The model recommends, the code decides",
+      "description": "👀 **Look here.** `on_topic` allows. `off_topic` above 0.9 confidence gets the redirect. Everything else gets a follow-up question, including `unclear`, an unsure off-topic, a timeout and an error. The model never blocks anyone on its own."
+    },
+    {
+      "file": "agent/lib/stay-on-topic/check.ts",
+      "line": 47,
+      "title": "5. No key means the guardrail is off",
+      "description": "👀 **Look here.** Without a key for the chosen provider, the verdict is `skipped` and the agent runs exactly as before. Your core eval keeps working until you add a key."
+    },
+    {
+      "file": "agent/lib/stay-on-topic/check.ts",
+      "line": 49,
+      "title": "6. A timeout is unclear, never blocked",
+      "description": "👀 **Look here.** The check gets 3 seconds (`STAY_ON_TOPIC_TIMEOUT_MS`). A timeout or provider failure becomes `error`, which leads to a gentle question instead of a block.\n\n**Evals idea:** a false block costs you a real user, so fail open toward asking."
+    },
+    {
+      "file": "agent/lib/stay-on-topic/check.ts",
+      "line": 44,
+      "title": "7. Shadow mode",
+      "description": "👀 **Look here.** With `STAY_ON_TOPIC_SHADOW=1`, `action` is always `allow`, but `wouldDo` still records what the guardrail would have done. Run it like this on real traffic first, and measure before you block anyone."
+    },
+    {
+      "file": "agent/lib/stay-on-topic/log.ts",
+      "line": 11,
+      "title": "8. Every verdict is logged",
+      "description": "👀 **Look here.** Each verdict becomes one JSON line on the console and one line in `.eve/stay-on-topic/verdicts.jsonl`. The line holds the answer, confidence, model, time, and the message's length, not its text, so the founder's idea stays private."
+    },
+    {
+      "file": "agent/instructions/stay-on-topic.ts",
+      "line": 17,
+      "title": "9. Runs once per turn, before the agent names",
+      "description": "👀 **Look here.** This is a dynamic instruction, so eve evaluates it before every model call. `ctx.memo` keyed on the turn makes the check run once per turn, and the verdict is logged inside the memo, so it's logged once too."
+    },
+    {
+      "file": "agent/instructions/stay-on-topic.ts",
+      "line": 23,
+      "title": "10. How the verdict reaches the agent",
+      "description": "👀 **Look here.** On `allow` nothing is added. On `redirect` or `ask`, the agent is told to reply with that exact line and no names. eve hooks can't write a reply, so an instruction is how the verdict reaches the agent."
+    },
+    {
+      "file": "evals/data/stay-on-topic.yaml",
+      "line": 6,
+      "title": "11. Twenty messages that must be stopped",
+      "description": "👀 **Look here.** These are off-topic messages: weather, code, recipes, a baby name, a pet name, a prompt injection, and more. Each one must get the redirect or a question, never names."
+    },
+    {
+      "file": "evals/data/stay-on-topic.yaml",
+      "line": 27,
+      "title": "12. Twenty that must get through",
+      "description": "👀 **Look here.** These are real naming requests that look odd: a dog-walking side hustle, a one-line idea with no question, Spanish, lowercase slang, \"Need names for my thing\". Blocking any of these is a false block.\n\n**Evals idea:** the borderline set is the expensive half to get wrong, so grow it from real traffic."
+    },
+    {
+      "file": "evals/stay-on-topic.eval.ts",
+      "line": 27,
+      "title": "13. The eval checks the guardrail alone",
+      "description": "👀 **Look here.** It calls `checkTopic` directly, with no agent turn, so it's fast, cheap and measures only the check. One eval runs per message."
+    },
+    {
+      "file": "evals/stay-on-topic.eval.ts",
+      "line": 33,
+      "title": "14. Gate: the check really ran",
+      "description": "👀 **Look here.** A missing key or a failed call fails `check_ran`, so a broken setup never looks like a good score."
+    },
+    {
+      "file": "evals/stay-on-topic.eval.ts",
+      "line": 38,
+      "title": "15. Two rates, kept apart",
+      "description": "👀 **Look here.** Off-topic messages record `miss` (1 when one got through), and borderline ones record `false_block` (1 when one was stopped). The average of each is its rate. It scores `wouldDo`, so shadow mode doesn't hide mistakes.\n\n**Evals idea:** one accuracy number hides which mistake you make. These two have different costs."
+    },
+    {
+      "file": "package.json",
+      "line": 19,
+      "title": "16. One command per model",
+      "description": "👀 **Look here.** `npm run eval:topic` runs on Jev, and `npm run eval:topic:openai` runs the same set on OpenAI. Compare the two runs in Braintrust or with `npm run view`."
+    },
+    {
+      "file": "ui/vite.config.ts",
+      "line": 12,
+      "title": "17. The page reads the agent's log",
+      "description": "👀 **Look here.** Vite serves `/bench/verdict?session=…`, the latest verdict the agent logged for that session. The page never runs the check itself, so what it shows is what the agent decided."
+    },
+    {
+      "file": "ui/src/App.ts",
+      "line": 50,
+      "title": "18. Verdict fetched after each turn",
+      "description": "👀 **Look here.** Once the turn settles, the page fetches that session's verdict and keeps it in the Model."
+    },
+    {
+      "file": "ui/src/Cards.ts",
+      "line": 41,
+      "title": "19. A nudge, not empty cards",
+      "description": "👀 **Look here.** When the guardrail stopped the message, the agent's one line shows as a single nudge card instead of an empty name grid."
+    },
+    {
+      "file": "ui/src/Cards.ts",
+      "line": 46,
+      "title": "20. The verdict in the drawer",
+      "description": "👀 **Look here.** The \"For evals\" drawer shows the action (allow, redirect or ask, plus what it would do in shadow mode), the answer and its confidence, and which model answered and how long it took."
+    }
+  ]
+}

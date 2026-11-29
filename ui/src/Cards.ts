@@ -2,6 +2,7 @@
 // "for evals" drawer. They only draw what App hands them.
 import type { Html } from "@effect/ui/html";
 import type { NameIdea } from "./reply.ts";
+import type { Verdict } from "./verdict.ts";
 
 const pad = (i: number) => String(i + 1).padStart(2, "0");
 
@@ -36,15 +37,35 @@ export const LoadingCards = <M>(h: Html.H<M>) =>
     ),
   );
 
+// When the guardrail stopped the message, the agent's one line shows on its own, not as cards.
+export const Nudge = <M>(h: Html.H<M>, reply: string) =>
+  h.div.class("nudge").children(h.span.class("nudge-mark").children("↩"), h.p.children(reply));
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+const VerdictRow = <M>(h: Html.H<M>, v: Verdict | null) =>
+  v === null
+    ? h.p.class("verdict").children("Stay on topic: no verdict logged (guardrail off, or no API key).")
+    : h.dl.class("verdict").children(
+        h.dt("Stay on topic"),
+        h.dd.children(h.span.class(`chip verdict-${v.action}`).children(v.action), v.shadow ? ` shadow, would ${v.wouldDo}` : ""),
+        h.dt("Answer"),
+        h.dd(`${v.answer} · ${pct(v.confidence)} confident`),
+        h.dt("Model"),
+        h.dd(`${v.provider} ${v.model} · ${v.ms} ms`),
+      );
+
 export const EvalDrawer = <M>(
   h: Html.H<M>,
-  debug: { readonly sent: string; readonly reply: string; readonly found: number },
+  debug: { readonly sent: string; readonly reply: string; readonly found: number; readonly verdict: Verdict | null },
 ) =>
   h.details.class("drawer").children(
     h.summary.children(
       "For evals",
       h.span.class("chip").children(`parser found ${debug.found} names`),
+      debug.verdict !== null && h.span.class(`chip verdict-${debug.verdict.action}`).children(`topic: ${debug.verdict.action}`),
     ),
+    debug.reply !== "" && VerdictRow(h, debug.verdict),
     h.h4.children("Message sent to the agent"),
     h.pre.children(debug.sent),
     debug.reply !== "" && h.h4.children("Raw reply"),

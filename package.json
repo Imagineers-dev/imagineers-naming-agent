@@ -15,10 +15,14 @@
     "eval:live": "eve eval core --url https://naming-agent-eve.vercel.app",
     "start": "eve start",
     "typecheck": "tsc",
-    "view": "node scripts/view-evals.mjs"
+    "view": "node scripts/view-evals.mjs",
+    "eval:topic": "eve eval stay-on-topic",
+    "eval:topic:openai": "STAY_ON_TOPIC_PROVIDER=openai eve eval stay-on-topic"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",
+    "@ai-sdk/openai": "^4.0.125",
+    "@ai-sdk/typesafe-ai": "^3.0.44",
     "@vercel/connect": "2.7.0",
     "ai": "^7.0.172",
     "braintrust": "^3.44.0",

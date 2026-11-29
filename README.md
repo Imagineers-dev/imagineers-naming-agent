@@ -32,3 +32,28 @@ eve deploy
 ```
 
 `eve deploy` links a Vercel project if needed and deploys the agent to production. See the [eve deployment documentation](https://eve.dev/docs/guides/deployment/vercel) for authentication, environment variables, and deployment options.
+
+## Stay on topic (input guardrail)
+
+Before the agent names anything, a decision model checks that the message is a naming request
+(`agent/instructions/stay-on-topic.ts`). Off topic and more than 90% sure: a one-line redirect.
+Unclear, unsure, timed out or failed: one follow-up question. On topic: names as usual.
+
+Add to `.env` (keys are never logged):
+
+| Variable | What it does |
+| --- | --- |
+| `JEV_API_KEY` | TypeSafe Jev key (default provider). `TYPESAFE_AI_API_KEY` also works. |
+| `OPENAI_API_KEY` | OpenAI key, for the Decisions API. |
+| `STAY_ON_TOPIC_PROVIDER` | `jev` (default) or `openai`. |
+| `STAY_ON_TOPIC_SHADOW` | `1` = log verdicts only, never change the reply. |
+
+Without a key for the chosen provider the guardrail is off and the agent behaves as before.
+Every verdict goes to the console and to `.eve/stay-on-topic/verdicts.jsonl`.
+
+Eval it (no agent turns, the check only):
+
+```bash
+npm run eval:topic          # Jev
+npm run eval:topic:openai   # OpenAI, same set
+```
