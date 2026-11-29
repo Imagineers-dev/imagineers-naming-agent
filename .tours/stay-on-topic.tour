@@ -93,26 +93,26 @@
       "description": "👀 **Look here.** eve's bundler can't list a folder, so this script writes `agents/naming/agent/lib/guardrails/generated.ts` with one import per guardrail folder. It runs before `npm run dev`, `build`, `deploy` and every eval script, so adding `agents/naming/guardrails/<name>/guardrail.yaml` is all it takes. The offline test fails if the generated list is out of date."
     },
     {
-      "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 21,
+      "file": "agents/naming/agent/lib/guardrails/turn-check.ts",
+      "line": 26,
       "title": "16. Every guardrail, once per turn",
-      "description": "👀 **Look here.** This dynamic instruction runs each registered guardrail before the agent names anything. `ctx.memo` keyed on the turn means each check runs, logs and traces once per turn."
+      "description": "👀 **Look here.** `runAll` runs each registered guardrail in order before the agent names anything; the first redirect wins. `turnCheck` wraps it in `ctx.memo` keyed on the turn, so each check runs, logs and traces once per turn."
     },
     {
-      "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 30,
-      "title": "17. How each outcome reaches the agent",
-      "description": "👀 **Look here.** A redirect makes the agent reply with that answer's configured message and no names. A hint (stay-on-topic's `unclear`) is added as guidance for this turn. eve hooks can't write a reply, so a dynamic instruction is how the verdict reaches the agent."
+      "file": "agents/naming/agent/agent.ts",
+      "line": 17,
+      "title": "17. How each outcome reaches the founder",
+      "description": "👀 **Look here.** A redirect picks the fixed-reply model, which answers with that answer's configured message and calls no LLM. A hint (stay-on-topic's `unclear`) is added by `instructions/guardrails.ts` as guidance for Claude this turn."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/telemetry.ts",
-      "line": 13,
+      "line": 16,
       "title": "18. Every verdict is logged",
       "description": "👀 **Look here.** One JSON line on the console and one in `.eve/guardrails/verdicts.jsonl`. It holds the answer, confidence, model and time, and the message's length but not its text."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/telemetry.ts",
-      "line": 26,
+      "line": 29,
       "title": "19. Every verdict is traced",
       "description": "👀 **Look here.** Each verdict is its own span, named after the guardrail, inside the turn's trace. In Langfuse, that's the observation you add to `stay-on-topic-live`."
     },

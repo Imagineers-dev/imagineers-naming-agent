@@ -1,0 +1,72 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Fast off-topic replies: the fixed-reply model",
+  "steps": [
+    {
+      "file": "agents/naming/agent/agent.ts",
+      "line": 15,
+      "title": "1. The model is picked per turn",
+      "description": "👀 **Look here.** Before this change Opus ran on every message, even off-topic ones, and was told to reply with the redirect. That cost a full Opus turn (seconds) for a fixed sentence. Now `model` is a `defineDynamic`: eve calls it before each model call, and it reads the guardrail check first.\n\n**Evals idea:** the cheapest model call is the one you don't make. A guardrail decision should cost what the check costs."
+    },
+    {
+      "file": "agents/naming/agent/agent.ts",
+      "line": 17,
+      "title": "2. Confident off-topic gets the fixed-reply model",
+      "description": "👀 **Look here.** A redirect returns the fixed-reply model; anything else returns Claude Opus as before. eve can't save a reply to the session without running a turn (the channel can only start a turn or refuse the request), so the turn still runs, but its \"model\" is the config's sentence. `modelContextWindowTokens` is needed because this model isn't in eve's catalog."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/fixed-reply-model.ts",
+      "line": 21,
+      "title": "3. A model that only says one thing",
+      "description": "👀 **Look here.** A minimal AI SDK `LanguageModelV4`. It answers with the text it was built with: no network, no tokens. Because eve runs it like any model, the founder's message and this reply land in the session history, and the next turn sees both. It's the tripwire pattern (OpenAI Agents SDK, NeMo input rails) done inside eve's turn."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/fixed-reply-model.ts",
+      "line": 14,
+      "title": "4. The id the eval looks for",
+      "description": "👀 **Look here.** eve's `model.started` event reports `naming-agent/guardrail-fixed-reply` for this model. The fast-redirect eval checks that every model run in an off-topic turn has this id, which proves no LLM ran.\n\n**Evals idea:** prove a claim from the trace, not from the code. 'No LLM call' is checked on the events eve recorded."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/turn-check.ts",
+      "line": 26,
+      "title": "5. Every guardrail, first redirect wins",
+      "description": "👀 **Look here.** `runAll` runs each guardrail, logs and traces its verdict, and stops at the first confident redirect. Timeouts and errors come back from `runGuardrail` as `error`, which passes (fails open) and is scored on its own in the stay-on-topic eval."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/turn-check.ts",
+      "line": 47,
+      "title": "6. Classified once per turn",
+      "description": "👀 **Look here.** Two places need the verdict: `agent.ts` (which model) and `instructions/guardrails.ts` (the unclear hint). eve keeps `ctx.memo` per file, so they can't share one memo. The in-flight map makes whichever asks first start the check and the other await the same promise. Each file's memo then keeps the result for the rest of the turn.\n\n**Evals idea:** classify once. Two checks per message could disagree, and the eval would measure a different decision from the one the founder got."
+    },
+    {
+      "file": "agents/naming/agent/instructions/guardrails.ts",
+      "line": 14,
+      "title": "7. The instruction keeps only the hint",
+      "description": "👀 **Look here.** The instruction no longer tells Opus to say the redirect; the fixed-reply model does that. It only adds a `pass` answer's hint (unclear: ask one specific follow-up). The vague-brief eval (`npm run eval:followup`) still covers that path."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/telemetry.ts",
+      "line": 14,
+      "title": "8. answeredBy in the log and the trace",
+      "description": "👀 **Look here.** Each verdict now records who answered: `fixed-reply` (no LLM) or `agent` (Claude ran). It's in the JSON log line and in the Langfuse `stay-on-topic` observation's metadata, so you can filter traces to the redirects that skipped the model."
+    },
+    {
+      "file": "agents/naming/evals/fast-redirect.eval.ts",
+      "line": 34,
+      "title": "9. The eval: real turns, timed",
+      "description": "👀 **Look here.** Unlike `stay-on-topic.eval.ts`, which calls the check directly, this eval sends each golden off-topic message as a real agent turn and times it from send to reply."
+    },
+    {
+      "file": "agents/naming/evals/fast-redirect.eval.ts",
+      "line": 44,
+      "title": "10. Three gates and a score",
+      "description": "👀 **Look here.** `exact_redirect`: the reply is the YAML's message, word for word. `no_llm_call`: every `model.started` is the fixed-reply model. `under_1s`: the wait is under 1 second. `ms` is recorded as a score so runs can be compared. Whether the check *catches* a message stays the stay-on-topic eval's job (its miss rate).\n\n**Evals idea:** a guardrail has a cost too. Measure the wait and the spend, not only the label."
+    },
+    {
+      "file": "package.json",
+      "line": 25,
+      "title": "11. Run it on demand",
+      "description": "👀 **Look here.** `npm run eval:fast-redirect` runs it against `eve dev`. It sends 10 off-topic messages and no Opus calls, so it's cheap. Evals run only when you ask."
+    }
+  ]
+}

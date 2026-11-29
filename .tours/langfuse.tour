@@ -16,7 +16,7 @@
     },
     {
       "file": "agents/naming/agent/lib/guardrails/telemetry.ts",
-      "line": 26,
+      "line": 29,
       "title": "3. Each guardrail verdict is its own observation",
       "description": "👀 **Look here.** Each guardrail check is a span named after the guardrail (`stay-on-topic`) inside the turn's trace, with the message as input and the verdict as output. In Langfuse, that's the observation you add to `stay-on-topic-live`."
     },

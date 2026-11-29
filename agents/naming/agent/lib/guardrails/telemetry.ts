@@ -10,7 +10,10 @@ import type { Verdict } from "./runner.js";
 
 export const VERDICT_LOG = process.env.GUARDRAIL_LOG ?? ".eve/guardrails/verdicts.jsonl";
 
-export async function logVerdict(entry: { sessionId: string; turnId: string; chars: number } & Verdict) {
+// answeredBy: "fixed-reply" when the redirect went out with no LLM call, "agent" when Claude ran.
+export type AnsweredBy = "fixed-reply" | "agent";
+
+export async function logVerdict(entry: { sessionId: string; turnId: string; chars: number; answeredBy: AnsweredBy } & Verdict) {
   const line = JSON.stringify({ at: new Date().toISOString(), kind: "guardrail", ...entry });
   console.info(line);
   try {
@@ -23,7 +26,7 @@ export async function logVerdict(entry: { sessionId: string; turnId: string; cha
   }
 }
 
-export async function traceVerdict(message: string, v: Verdict, ids: { sessionId: string; turnId: string }) {
+export async function traceVerdict(message: string, v: Verdict, ids: { sessionId: string; turnId: string }, answeredBy: AnsweredBy) {
   try {
     const { trace } = await import("@opentelemetry/api");
     const span = trace.getTracer("naming-agent").startSpan(v.guardrail);
@@ -35,6 +38,7 @@ export async function traceVerdict(message: string, v: Verdict, ids: { sessionId
       "langfuse.observation.metadata.model": v.model,
       "langfuse.observation.metadata.ms": v.ms,
       "langfuse.observation.metadata.shadow": v.shadow,
+      "langfuse.observation.metadata.answeredBy": answeredBy,
       "langfuse.observation.metadata.sessionId": ids.sessionId,
       "langfuse.observation.metadata.turnId": ids.turnId,
     });

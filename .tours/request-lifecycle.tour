@@ -16,9 +16,9 @@
     },
     {
       "file": "agents/naming/agent/agent.ts",
-      "line": 10,
-      "title": "3. agent.ts: which model, decided at build",
-      "description": "👀 **Look here.** `agent.ts` is runtime config, not an entry point you call. eve reads it when it builds the agent and picks the model from it (Claude Opus here). Nothing here runs per message."
+      "line": 15,
+      "title": "3. agent.ts: which model, picked per turn",
+      "description": "👀 **Look here.** `agent.ts` is runtime config, not an entry point you call. The model is a `defineDynamic`, so eve calls this function before each model call to pick the model. It runs the guardrails first (`lib/guardrails/turn-check.ts`): a confident off-topic message gets the fixed-reply model, everything else gets Claude Opus. See `.tours/fast-redirect.tour` for the whole path."
     },
     {
       "file": "agents/naming/agent/instructions.md",
@@ -28,15 +28,15 @@
     },
     {
       "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 14,
+      "line": 12,
       "title": "5. guardrails.ts: a dynamic instruction, run per model call",
-      "description": "👀 **Look here.** A `.ts` file in `instructions/` that exports `defineDynamic` is different: it's compile-and-runtime (`node_modules/eve/docs/reference/typescript-api.md:110`) and eve calls it before every model call (`node_modules/eve/docs/instructions.mdx:48`, `node_modules/eve/docs/concepts/sessions-runs-and-streaming.md:434`). That's the guarantee the guardrail runs first: eve won't make the turn's first model call until this function has returned. Nothing about the filename or order makes it first; the dynamic slot does."
+      "description": "👀 **Look here.** A `.ts` file in `instructions/` that exports `defineDynamic` is compile-and-runtime (`node_modules/eve/docs/reference/typescript-api.md:110`), and eve calls it before every model call (`node_modules/eve/docs/instructions.mdx:48`). It reads the same per-turn check as `agent.ts` (`lib/guardrails/turn-check.ts`), so the message is classified once."
     },
     {
-      "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 22,
+      "file": "agents/naming/agent/lib/guardrails/turn-check.ts",
+      "line": 47,
       "title": "6. Once per turn, not once per model call",
-      "description": "👀 **Look here.** A turn can make several model calls, so the check is wrapped in `ctx.memo` keyed on the turn id. The first call runs it; later calls in the same turn reuse the verdict."
+      "description": "👀 **Look here.** A turn can make several model calls, so the check is wrapped in `ctx.memo` keyed on the turn id. eve keeps memos per file, so `agent.ts` and the instruction each have one; the in-flight map makes them share a single check in the same process."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/runner.ts",
@@ -51,16 +51,16 @@
       "description": "👀 **Look here.** The verdict is logged and becomes a `stay-on-topic` span. eve's OpenTelemetry pipeline, with `instrumentation/langfuse.ts` as its destination, sends it to Langfuse alongside the turn's own spans."
     },
     {
-      "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 30,
-      "title": "9. Off topic: an injected instruction, not a short-circuit",
-      "description": "👀 **Look here.** On a redirect, the function returns one extra system instruction: reply with exactly the configured message, no names. **The naming model still runs**; it's told what to say. eve gives a dynamic instruction no way to skip the model, and hooks can't write a reply (`node_modules/eve/docs/guides/hooks.md:30`). The cost is one model call per redirect, and the reply depends on the model obeying."
+      "file": "agents/naming/agent/agent.ts",
+      "line": 17,
+      "title": "9. Off topic: a short-circuit, no LLM",
+      "description": "👀 **Look here.** On a confident redirect, eve gets the fixed-reply model (`lib/guardrails/fixed-reply-model.ts`) instead of Claude. It returns the configured message in process, with no network call and no tokens. eve still runs the turn, so the message and the reply are saved in the session history. Before this change, Opus ran and was told what to say."
     },
     {
       "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 35,
+      "line": 14,
       "title": "10. Unclear: a hint",
-      "description": "👀 **Look here.** An `unclear` answer adds its hint instead (ask one specific follow-up). On topic, or any error, adds nothing, and the model sees only `instructions.md` and your message."
+      "description": "👀 **Look here.** An `unclear` answer adds its hint (ask one specific follow-up). A redirect, on topic, or any error adds nothing, and the model sees only `instructions.md` and your message."
     },
     {
       "file": "agents/naming/agent/instrumentation/langfuse.ts",
