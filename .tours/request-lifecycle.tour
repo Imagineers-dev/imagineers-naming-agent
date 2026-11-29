@@ -1,0 +1,72 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "One message, start to finish: how the agent and its guardrail run",
+  "steps": [
+    {
+      "file": "ui/src/App.ts",
+      "line": 48,
+      "title": "1. A message leaves the page",
+      "description": "👀 **Look here.** The page creates a session with your brief as its first message: `POST /eve/naming/v1/session`. Locally the Vite proxy maps that to `/eve/v1/session` on `npm run dev` (`ui/vite.config.ts:54`); deployed, Vercel routes `/eve/naming/v1/*` to the agent service."
+    },
+    {
+      "file": "agents/naming/agent/channels/eve.ts",
+      "line": 4,
+      "title": "2. The channel lets it in",
+      "description": "👀 **Look here.** `channels/eve.ts` is eve's HTTP entry point (`POST /eve/v1/session`, see `node_modules/eve/docs/channels/eve.mdx:27`). Its `auth` list decides who may call: `vercelOidc()` for your signed requests, `localDev()` on your machine. The message is written to the session stream as a delivery, and a turn starts."
+    },
+    {
+      "file": "agents/naming/agent/agent.ts",
+      "line": 10,
+      "title": "3. agent.ts: which model, decided at build",
+      "description": "👀 **Look here.** `agent.ts` is runtime config, not an entry point you call. eve reads it when it builds the agent and picks the model from it (Claude Opus here). Nothing here runs per message."
+    },
+    {
+      "file": "agents/naming/agent/instructions.md",
+      "line": 1,
+      "title": "4. instructions.md: the static prompt, also at build",
+      "description": "👀 **Look here.** Static instructions are compile-only: eve reads them at build time and puts them in the system prompt of every model call (`node_modules/eve/docs/reference/typescript-api.md:109`). The root file comes first, then `instructions/` in alphabetical order (`node_modules/eve/docs/instructions.mdx:42-44`)."
+    },
+    {
+      "file": "agents/naming/agent/instructions/guardrails.ts",
+      "line": 14,
+      "title": "5. guardrails.ts: a dynamic instruction, run per model call",
+      "description": "👀 **Look here.** A `.ts` file in `instructions/` that exports `defineDynamic` is different: it's compile-and-runtime (`node_modules/eve/docs/reference/typescript-api.md:110`) and eve calls it before every model call (`node_modules/eve/docs/instructions.mdx:48`, `node_modules/eve/docs/concepts/sessions-runs-and-streaming.md:434`). That's the guarantee the guardrail runs first: eve won't make the turn's first model call until this function has returned. Nothing about the filename or order makes it first; the dynamic slot does."
+    },
+    {
+      "file": "agents/naming/agent/instructions/guardrails.ts",
+      "line": 22,
+      "title": "6. Once per turn, not once per model call",
+      "description": "👀 **Look here.** A turn can make several model calls, so the check is wrapped in `ctx.memo` keyed on the turn id. The first call runs it; later calls in the same turn reuse the verdict."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/runner.ts",
+      "line": 45,
+      "title": "7. The decision model answers",
+      "description": "👀 **Look here.** `runGuardrail` asks the configured decision model (Jev or OpenAI) the question from `guardrails/stay-on-topic/guardrail.yaml`, with a 3-second limit, and looks up what that answer does in the config. This is a separate, cheap model call, not the naming model."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/telemetry.ts",
+      "line": 29,
+      "title": "8. Logged and traced",
+      "description": "👀 **Look here.** The verdict is logged and becomes a `stay-on-topic` span. eve's OpenTelemetry pipeline, with `instrumentation/langfuse.ts` as its destination, sends it to Langfuse alongside the turn's own spans."
+    },
+    {
+      "file": "agents/naming/agent/instructions/guardrails.ts",
+      "line": 30,
+      "title": "9. Off topic: an injected instruction, not a short-circuit",
+      "description": "👀 **Look here.** On a redirect, the function returns one extra system instruction: reply with exactly the configured message, no names. **The naming model still runs**; it's told what to say. eve gives a dynamic instruction no way to skip the model, and hooks can't write a reply (`node_modules/eve/docs/guides/hooks.md:30`). The cost is one model call per redirect, and the reply depends on the model obeying."
+    },
+    {
+      "file": "agents/naming/agent/instructions/guardrails.ts",
+      "line": 35,
+      "title": "10. Unclear: a hint",
+      "description": "👀 **Look here.** An `unclear` answer adds its hint instead (ask one specific follow-up). On topic, or any error, adds nothing, and the model sees only `instructions.md` and your message."
+    },
+    {
+      "file": "agents/naming/agent/instrumentation/langfuse.ts",
+      "line": 17,
+      "title": "11. Tracing is runtime-only",
+      "description": "👀 **Look here.** Instrumentation modules load only at runtime (`node_modules/eve/docs/reference/typescript-api.md:111`). eve emits spans for the turn, each model call and each tool call, and this processor ships them, with our `stay-on-topic` span, to Langfuse."
+    }
+  ]
+}
