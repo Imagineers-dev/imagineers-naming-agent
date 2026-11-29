@@ -9,9 +9,12 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
-    "agents/**/*.ts"
+    "agents/**/*.ts",
+    "agents/**/*.mts",
+    "scripts/**/*.mts"
   ]
 }

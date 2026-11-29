@@ -1,7 +1,21 @@
 // STEP 30: the decision table, generic and pure (tested offline in evals/lib/eval-row.test.mts).
-// An answer blocks only if the config lists it under `block` and the confidence is strictly above
-// its threshold. Everything else passes, including "error" (fail open) and "skipped" (no key).
+// The config says what each answer does. A `reply` answer only replies above its min_confidence;
+// below it, the message passes. "error" (timeout or failed call) and "skipped" (no key) pass.
+import type { Outcome } from "./load.js";
+
 export type Action = "allow" | "redirect";
 
-export const actionFor = (block: Readonly<Record<string, number>>, answer: string, confidence: number): Action =>
-  answer in block && confidence > block[answer]! ? "redirect" : "allow";
+export interface Decided {
+  readonly action: Action;
+  readonly message?: string; // for redirect: what the founder sees
+  readonly hint?: string; // for allow: extra guidance for the agent
+}
+
+export function decideOutcome(answers: Readonly<Record<string, Outcome>>, answer: string, confidence: number): Decided {
+  const o = answers[answer];
+  if (!o) return { action: "allow" }; // error, skipped, or an answer the config doesn't know
+  if (o.then === "reply") {
+    return confidence > (o.min_confidence ?? 0) ? { action: "redirect", message: o.message! } : { action: "allow" };
+  }
+  return o.hint ? { action: "allow", hint: o.hint } : { action: "allow" };
+}

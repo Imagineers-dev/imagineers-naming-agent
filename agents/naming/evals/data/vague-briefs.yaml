@@ -1,0 +1,10 @@
+# VAGUE BRIEFS: the golden set for evals/intake-follow-up.eval.ts. Naming requests too thin to
+# name well. Each one must reach the agent (the guardrail passes it) and get one specific
+# follow-up question back, never the off-topic redirect. New cases go to Langfuse
+# (dataset intake-follow-up-live), not here.
+cases:
+  - { name: my thing, message: "Need names for my thing" }
+  - { name: one line fintech, message: "Fintech for teenagers." }
+  - { name: just an app, message: "name my app" }
+  - { name: something for dogs, message: "something for dogs" }
+  - { name: help me name it, message: "Can you help me name it?" }

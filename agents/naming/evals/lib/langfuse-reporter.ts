@@ -79,7 +79,7 @@ export function langfuseReporter(): EvalReporter {
           const isTopic = dataset.startsWith("stay-on-topic");
           const runName = `${branch} · ${isTopic ? topicProvider() : "agent"} · ${startedAt.slice(0, 16)}`;
           const result = await langfuse.experiment.run({
-            name: isTopic ? "stay-on-topic" : "core",
+            name: dataset.replace(/-live$/, ""),
             runName,
             description: `eve eval run on ${branch}`,
             data: items,

@@ -10,39 +10,39 @@
     },
     {
       "file": "agents/naming/guardrails/stay-on-topic/guardrail.yaml",
-      "line": 12,
-      "title": "2. The answers are the rubric",
-      "description": "👀 **Look here.** Each answer's description is what the model judges against. \"A name for my dog-walking side hustle\" is spelled out as on topic, and a baby or pet name as off topic."
+      "line": 19,
+      "title": "2. Each answer has its own outcome",
+      "description": "👀 **Look here.** Every answer the model can give has a block: `means` (the rubric line the model judges against) and `then`, which says what happens. `pass` sends the message to the agent, and `reply` makes the agent answer with that answer's `message`. So each reply is per-answer and editable here."
     },
     {
       "file": "agents/naming/guardrails/stay-on-topic/guardrail.yaml",
-      "line": 26,
-      "title": "3. Only a confident off_topic blocks",
-      "description": "👀 **Look here.** `block` lists the answers that stop a message, and the confidence each one must exceed. Here it's only `off_topic` above 0.9. Everything else goes to the agent: `unclear`, an unsure `off_topic`, and errors. A short brief like \"Fintech for teenagers.\" passes through, and the agent's own intake decides whether to ask a follow-up."
+      "line": 27,
+      "title": "3. off_topic replies, but only when sure",
+      "description": "👀 **Look here.** `off_topic` has `then: reply` with `min_confidence: 0.9` and its own `message`, the redirect. Below 0.9, the message passes to the agent instead."
     },
     {
       "file": "agents/naming/guardrails/stay-on-topic/guardrail.yaml",
-      "line": 35,
-      "title": "4. Timeout, and the default model",
-      "description": "👀 **Look here.** A check slower than 3 seconds is an error, and an error lets the message through. The provider here is the default; `STAY_ON_TOPIC_PROVIDER=openai` switches one run."
+      "line": 38,
+      "title": "4. unclear passes, with a hint",
+      "description": "👀 **Look here.** `unclear` has `then: pass` and a `hint`: guidance the agent gets on that turn to ask one specific follow-up question about what the founder wrote. It never sees the off-topic redirect. A timeout or failed check also passes, with no hint."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/load.ts",
-      "line": 18,
+      "line": 25,
       "title": "5. A bad config fails loudly",
       "description": "👀 **Look here.** `parseGuardrail` checks the YAML when the agent compiles: a missing question, fewer than two answers, a `block` entry that isn't one of the answers, or an unknown provider all stop the build with a clear message."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/load.ts",
-      "line": 37,
+      "line": 52,
       "title": "6. Per-guardrail switches from its name",
       "description": "👀 **Look here.** `stay-on-topic` gets `STAY_ON_TOPIC_PROVIDER` and `STAY_ON_TOPIC_SHADOW`. A new guardrail gets its own pair automatically."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/policy.ts",
-      "line": 6,
+      "line": 14,
       "title": "7. The decision table",
-      "description": "👀 **Look here.** One line: block only when the answer is listed under `block` and its confidence is strictly above the threshold. Otherwise allow. It's pure, so the offline test checks every case, including errors."
+      "description": "👀 **Look here.** `decideOutcome` looks up the answer in the config: `reply` above its `min_confidence` gives a redirect with that answer's message; otherwise the message passes, carrying the answer's `hint` if it has one. An unknown answer, `error` or `skipped` passes with nothing added. It's pure, so the offline test checks every case."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/providers/types.ts",
@@ -64,27 +64,27 @@
     },
     {
       "file": "agents/naming/agent/lib/guardrails/runner.ts",
-      "line": 28,
+      "line": 31,
       "title": "11. The generic runner",
       "description": "👀 **Look here.** For any guardrail and message: ask the configured model, then apply the config's `block` rule. The model recommends, the config decides."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/runner.ts",
-      "line": 38,
+      "line": 43,
       "title": "12. No key, the guardrail is off",
       "description": "👀 **Look here.** Without a key for the chosen provider, the verdict is `skipped` and the message passes."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/runner.ts",
-      "line": 40,
+      "line": 46,
       "title": "13. Errors fail open",
       "description": "👀 **Look here.** A timeout or failed call becomes `error`, and the message goes through. The eval scores errors on their own, so they can never look like catches.\n\n**Evals idea:** an error is not a decision. If it counts as one, it hides misses."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/runner.ts",
-      "line": 35,
+      "line": 38,
       "title": "14. Shadow mode",
-      "description": "👀 **Look here.** With `STAY_ON_TOPIC_SHADOW=1`, `action` is always `allow`, but `wouldDo` still records what the guardrail would have done. Run it like this on real traffic first, and measure before you block anyone."
+      "description": "👀 **Look here.** With `STAY_ON_TOPIC_SHADOW=1`, `action` is always `allow` and no reply or hint is applied, but `wouldDo` still records what would have happened. Run it like this on real traffic first, and measure before you block anyone."
     },
     {
       "file": "scripts/gen-guardrails.mjs",
@@ -94,15 +94,15 @@
     },
     {
       "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 20,
+      "line": 21,
       "title": "16. Every guardrail, once per turn",
       "description": "👀 **Look here.** This dynamic instruction runs each registered guardrail before the agent names anything. `ctx.memo` keyed on the turn means each check runs, logs and traces once per turn."
     },
     {
       "file": "agents/naming/agent/instructions/guardrails.ts",
-      "line": 28,
-      "title": "17. How a block reaches the agent",
-      "description": "👀 **Look here.** On a redirect, the agent is told to reply with that guardrail's configured line and no names. eve hooks can't write a reply, so an instruction is how the verdict reaches the agent."
+      "line": 30,
+      "title": "17. How each outcome reaches the agent",
+      "description": "👀 **Look here.** A redirect makes the agent reply with that answer's configured message and no names. A hint (stay-on-topic's `unclear`) is added as guidance for this turn. eve hooks can't write a reply, so a dynamic instruction is how the verdict reaches the agent."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/telemetry.ts",
@@ -136,7 +136,7 @@
     },
     {
       "file": "agents/naming/evals/lib/eval-row.test.mts",
-      "line": 91,
+      "line": 83,
       "title": "23. Offline proof",
       "description": "👀 **Look here.** `npm run test:rows` checks the decision table against the YAML, checks that every guardrail folder parses and is registered, and checks that an errored check is scored as an error, never as a catch."
     },
@@ -151,6 +151,18 @@
       "line": 46,
       "title": "25. The verdict in the test bench",
       "description": "👀 **Look here.** The page's \"For evals\" drawer shows the latest verdict for the session, read from the agent's local log via Vite (`ui/vite.config.ts`). A redirect shows as a single nudge card (line 41)."
+    },
+    {
+      "file": "agents/naming/evals/intake-follow-up.eval.ts",
+      "line": 44,
+      "title": "26. Vague briefs get a question, never the redirect",
+      "description": "👀 **Look here.** This eval sends vague naming briefs (`evals/data/vague-briefs.yaml`) through the real agent, guardrail included. Gates: the reply isn't the off-topic message from the config, and it asks a question. Soft: no names yet. Run it on demand with `npm run eval:followup`.\n\n**Evals idea:** test each outcome the founder can see, not just the classifier's label."
+    },
+    {
+      "file": "agents/naming/agent/instructions.md",
+      "line": 3,
+      "title": "27. Intake asks one specific question",
+      "description": "👀 **Look here.** The agent's core instructions now say: when a brief is too thin to name well, ask one specific follow-up that builds on what the founder wrote, and don't open with a generic \"I'm here to help\" line. This is what an `unclear` message reaches."
     }
   ]
 }

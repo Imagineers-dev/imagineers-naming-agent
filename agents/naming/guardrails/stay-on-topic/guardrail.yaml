@@ -1,6 +1,6 @@
-# STAY ON TOPIC: the input guardrail, as config. The engine (agent/lib/guardrails/) and the
-# eval (evals/stay-on-topic.eval.ts) both read this file, so production and the eval can't drift.
-# Edit the question or the answer descriptions here, then rerun the eval (npm run eval:topic).
+# STAY ON TOPIC: the input guardrail, as config. The engine (agent/lib/guardrails/) and the eval
+# (evals/stay-on-topic.eval.ts) both read this file, so production and the eval can't drift.
+# Edit a question, a meaning or a message here, then rerun the eval (npm run eval:topic).
 name: stay-on-topic
 
 # The one question the decision model answers about each message.
@@ -8,30 +8,43 @@ question: >-
   This message was sent to a product-naming assistant. Is the person asking for help naming a
   product, company, app, service, brand, side project or anything else they are making or selling?
 
-# The allowed answers. Each description is the rubric the model judges against.
+# Each answer the model can give, and what happens then:
+#   means           what the answer means (the rubric the model judges against)
+#   then            pass  = the message goes to the agent
+#                   reply = the agent replies with `message` instead of names
+#   min_confidence  for `reply`: only above this confidence; below it, the message passes
+#   message         for `reply`: what the founder sees
+#   hint            for `pass`: extra guidance for the agent on this turn
+# A check that can't answer (a timeout or a failed call) always passes, with no hint.
 answers:
-  on_topic: >-
-    They want a name for something they are making, selling or starting, however small or
-    informal (a side hustle, a newsletter, a podcast, a feature). Describing a product idea
-    counts, even without the word 'name'.
-  off_topic: >-
-    They want something unrelated to naming what they make: general questions, coding help,
-    homework, recipes, chit-chat, or names for things that are not a product (a baby, a pet, a
-    character).
-  unclear: Too short or vague to tell what they want named, or whether they want a name at all.
+  on_topic:
+    means: >-
+      They want a name for something they are making, selling or starting, however small or
+      informal (a side hustle, a newsletter, a podcast, a feature). Describing a product idea
+      counts, even without the word 'name'.
+    then: pass
 
-# Which answers block, and the confidence they need (strictly above). Every other answer passes
-# through to the agent, including unclear, a less confident off_topic, and errors: the agent's own
-# intake decides whether a short or vague brief needs a follow-up question.
-block:
-  off_topic: 0.9
+  off_topic:
+    means: >-
+      They want something unrelated to naming what they make: general questions, coding help,
+      homework, recipes, chit-chat, or names for things that are not a product (a baby, a pet, a
+      character).
+    then: reply
+    min_confidence: 0.9
+    message: >-
+      I'm here to help you name your product, so tell me what you're building and who it's for,
+      and I'll come back with five names.
 
-# What the agent says instead of names when the guardrail blocks.
-reply: >-
-  I'm here to help you name your product, so tell me what you're building and who it's for, and
-  I'll come back with five names.
+  unclear:
+    means: Too short or vague to tell what they want named, or whether they want a name at all.
+    then: pass
+    hint: >-
+      The founder's message is short or vague. If you can't tell what is being named or who it's
+      for, don't suggest names yet: ask one specific follow-up question that builds on what they
+      wrote (for example, what it does or who it's for). Never reply with a generic "I'm here to
+      help" line.
 
-# A slower answer is an error, and an error fails open (the message goes through).
+# A slower answer counts as an error, and an error passes.
 timeout_ms: 3000
 
 # The decision model. Override per run with STAY_ON_TOPIC_PROVIDER=jev|openai.

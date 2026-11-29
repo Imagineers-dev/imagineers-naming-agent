@@ -76,3 +76,7 @@ export async function liveTopicCases(): Promise<{ offTopic: LiveCase[]; onTopic:
 export async function liveCoreCases(): Promise<LiveCase[]> {
   return labelled(DATASETS.core, "CORE_LIVE_VERSION");
 }
+
+export async function liveIntakeCases(): Promise<LiveCase[]> {
+  return labelled(DATASETS.intake, "INTAKE_FOLLOW_UP_LIVE_VERSION");
+}

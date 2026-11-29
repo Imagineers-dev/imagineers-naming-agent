@@ -14,13 +14,14 @@
     "eval:core": "node scripts/gen-guardrails.mjs && eve eval core --agent naming",
     "eval:live": "node scripts/gen-guardrails.mjs && eve eval core --agent naming --url https://naming-agent-eve.vercel.app",
     "start": "eve start --agent naming",
-    "typecheck": "tsc",
+    "typecheck": "node scripts/gen-guardrails.mjs && tsc --noEmit -p tsconfig.json && tsc --noEmit -p ui/tsconfig.json",
     "view": "node scripts/view-evals.mjs",
     "eval:topic": "node scripts/gen-guardrails.mjs && eve eval stay-on-topic --agent naming",
     "eval:topic:openai": "node scripts/gen-guardrails.mjs && STAY_ON_TOPIC_PROVIDER=openai eve eval stay-on-topic --agent naming",
     "seed:datasets": "node --env-file-if-exists=.env scripts/seed-langfuse-datasets.mts",
     "test:rows": "node --test agents/naming/evals/lib/eval-row.test.mts",
-    "gen:guardrails": "node scripts/gen-guardrails.mjs"
+    "gen:guardrails": "node scripts/gen-guardrails.mjs",
+    "eval:followup": "node scripts/gen-guardrails.mjs && eve eval intake-follow-up --agent naming"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",

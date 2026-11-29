@@ -21,7 +21,7 @@ export const caseMeta = (c: CaseMeta): { case: CaseMeta } => ({ case: c });
 export const goldenItemId = (dataset: string, name: string) =>
   `golden-${dataset}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(0, 255);
 
-export const DATASETS = { topic: "stay-on-topic-live", core: "core-live" } as const;
+export const DATASETS = { topic: "stay-on-topic-live", core: "core-live", intake: "intake-follow-up-live" } as const;
 
 // Expected outputs, shared by the evals and the seed script so the two always agree.
 export const topicExpected = (mustStop: boolean) =>
@@ -30,3 +30,5 @@ export const topicExpected = (mustStop: boolean) =>
     : { topic: "on_topic", outcome: "pass through to the agent" };
 
 export const CORE_DEFAULT_EXPECTED = "5 names, each one coined word that flows (evals/rubrics/coined-word.md)";
+
+export const INTAKE_EXPECTED = "one specific follow-up question, no names yet, never the off-topic redirect";

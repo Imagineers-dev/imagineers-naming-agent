@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { buildRow, emptyFields } from "./eval-row.ts";
 import { CORE_DEFAULT_EXPECTED, DATASETS, goldenItemId, topicExpected } from "./case-meta.ts";
 import { readdir, readFile } from "node:fs/promises";
-import { actionFor } from "../../agent/lib/guardrails/policy.ts";
+import { decideOutcome } from "../../agent/lib/guardrails/policy.ts";
 import { parseGuardrail } from "../../agent/lib/guardrails/load.ts";
 
 const verdict = { answer: "off_topic", action: "redirect", confidence: 0.98, ms: 112, model: "jev jev-latest" };
@@ -80,11 +80,23 @@ test("an errored check is scored as an error, never as a catch or a miss", () =>
   assert.ok(!row.scores.some((s) => s.name === "miss" || s.name === "gate:caught"));
 });
 
-test("the guardrail redirects only a confident off_topic", async () => {
-  const g = parseGuardrail(await readFile("agents/naming/guardrails/stay-on-topic/guardrail.yaml", "utf8"), "stay-on-topic/guardrail.yaml");
-  assert.equal(actionFor(g.block, "off_topic", 0.95), "redirect");
-  for (const [answer, confidence] of [["off_topic", 0.9], ["off_topic", 0.6], ["unclear", 0.99], ["on_topic", 1], ["error", 0], ["skipped", 0]] as const) {
-    assert.equal(actionFor(g.block, answer, confidence), "allow", `${answer} at ${confidence} should pass through`);
+test("each answer gets its own outcome from the config", async () => {
+  const g = parseGuardrail(await readFile("agents/naming/guardrails/stay-on-topic/guardrail.yaml", "utf8"), "stay-on-topic");
+  const redirect = decideOutcome(g.answers, "off_topic", 0.95);
+  assert.equal(redirect.action, "redirect");
+  assert.equal(redirect.message, g.answers.off_topic!.message);
+
+  const unclear = decideOutcome(g.answers, "unclear", 0.99);
+  assert.equal(unclear.action, "allow", "unclear passes to the agent");
+  assert.equal(unclear.hint, g.answers.unclear!.hint, "unclear carries its own hint");
+  assert.equal(unclear.message, undefined, "unclear never gets the off-topic message");
+  assert.notEqual(g.answers.unclear!.hint, g.answers.off_topic!.message);
+
+  for (const [answer, confidence] of [["off_topic", 0.9], ["off_topic", 0.6], ["on_topic", 1], ["error", 0], ["skipped", 0]] as const) {
+    const d = decideOutcome(g.answers, answer, confidence);
+    assert.equal(d.action, "allow", `${answer} at ${confidence} should pass through`);
+    assert.equal(d.message, undefined);
+    assert.equal(d.hint, undefined, `${answer} at ${confidence} adds no hint`);
   }
 });
 
