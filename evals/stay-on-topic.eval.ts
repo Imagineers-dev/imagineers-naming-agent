@@ -11,11 +11,11 @@ import { loadYaml } from "eve/evals/loaders";
 import { satisfies } from "eve/evals/expect";
 import { checkTopic } from "#lib/stay-on-topic/check.js";
 import { liveTopicCases } from "./lib/live-datasets.js";
-import { caseMeta } from "./lib/case-meta.js";
+import { caseMeta, DATASETS, goldenItemId, topicExpected } from "./lib/case-meta.js";
 
-type Case = { name: string; message: string; dataset?: string; version?: string; rowId?: string };
+type Case = { name: string; message: string; dataset?: string; version?: string; itemId?: string };
 const doc = await loadYaml("evals/data/stay-on-topic.yaml");
-// Seeds from the YAML, plus the cases you labelled in Braintrust (dataset stay-on-topic-live).
+// The golden YAML, plus the cases you labelled in Langfuse (dataset stay-on-topic-live).
 const live = await liveTopicCases();
 const groups = [
   { group: "off-topic", cases: [...(doc.off_topic as Case[]), ...live.offTopic], mustStop: true },
@@ -30,17 +30,16 @@ export default groups.flatMap(({ group, cases, mustStop }) =>
       metadata: caseMeta({
         name: c.name,
         input: c.message,
-        expected: mustStop
-          ? { topic: "off_topic", outcome: "redirect or ask, no names" }
-          : { topic: "on_topic", outcome: "allow through to the agent" },
-        source: c.dataset ? "braintrust" : "golden-yaml",
-        ...(c.dataset ? { dataset: c.dataset, datasetVersion: c.version ?? "latest", datasetRowId: c.rowId } : {}),
+        expected: topicExpected(mustStop),
+        source: c.itemId ? "langfuse" : "golden-yaml",
+        dataset: DATASETS.topic,
+        itemId: c.itemId ?? goldenItemId(DATASETS.topic, c.name),
+        ...(c.version ? { datasetVersion: c.version } : {}),
       }),
       async test(t) {
         const v = await checkTopic(c.message);
-        // Where the case came from: the golden YAML, or a Braintrust dataset at a version.
-        // evalOutput: this eval sends no agent turn, so the reporter takes the row's output from
-        // here (evals/lib/braintrust-row.ts). Input, expected and source come from metadata.case.
+        // evalOutput: this eval sends no agent turn, so the reporter takes the run item's output
+        // from here (evals/lib/eval-row.ts). Input, expected and source come from metadata.case.
         const meta = {
           ...v,
           evalOutput: { answer: v.answer, action: v.wouldDo, confidence: v.confidence, ms: v.ms, model: `${v.provider} ${v.model}` },

@@ -1,39 +1,41 @@
-// STEP 22: eval cases from Braintrust datasets you label by hand. Helper, not an eval.
-// You review traces in Braintrust, set "expected", and "Add to dataset":
-//   stay-on-topic-live  <- "stay-on-topic" spans; expected: on_topic or off_topic
-//   core-live           <- whole agent traces;   expected: anything (a note on what good looks like)
-// Only rows with an expected value count: an unlabelled trace is not a test case.
-// No BRAINTRUST_API_KEY -> no live cases, and the evals run on the YAML seeds alone.
-// Each run reads one dataset version and records it on every live case, so a score can be
-// traced to the exact data. Pin one with STAY_ON_TOPIC_LIVE_VERSION / CORE_LIVE_VERSION.
+// STEP 22: eval cases from Langfuse datasets you label by hand. Helper, not an eval.
+// In Langfuse, open a trace (or its "stay-on-topic" observation), "Add to dataset", and set the
+// expected output:
+//   stay-on-topic-live  <- stay-on-topic observations; expected output: on_topic or off_topic
+//   core-live           <- agent traces;              expected output: a note on good names
+// Only items with an expected output count: an unlabelled trace is not a test case. Items the
+// seed script mirrored from the golden YAML are skipped here (the YAML is their source of truth).
+// No Langfuse keys -> no live cases, and the evals run on the YAML golden set alone.
+// Each run reads the dataset as of one moment (its version, an ISO timestamp) and records it on
+// every case. Pin it with STAY_ON_TOPIC_LIVE_VERSION / CORE_LIVE_VERSION to rerun on the same data.
 // Evals lesson: seeds teach the eval what you imagined; labelled traces teach it what users do.
+import { DATASETS } from "./case-meta.js";
 
-type Row = { id: string; input: unknown; expected?: unknown; metadata?: { name?: string } };
+type Item = { id: string; input: unknown; expectedOutput?: unknown; metadata?: any; status?: string };
 
-async function rows(dataset: string, pinEnv: string): Promise<{ rows: Row[]; version?: string }> {
-  if (!process.env.BRAINTRUST_API_KEY) return { rows: [] };
+const runStartedAt = new Date().toISOString();
+
+async function items(dataset: string, pinEnv: string): Promise<{ items: Item[]; version: string }> {
+  const version = process.env[pinEnv] ?? runStartedAt;
+  if (!process.env.LANGFUSE_PUBLIC_KEY || !process.env.LANGFUSE_SECRET_KEY) return { items: [], version };
   try {
-    const { initDataset } = await import("braintrust");
-    const pinned = process.env[pinEnv];
-    const ds = initDataset({
-      project: "naming-agent",
-      dataset,
-      apiKey: process.env.BRAINTRUST_API_KEY,
-      ...(pinned ? { version: pinned } : {}),
-    });
-    const data = (await ds.fetchedData()) as Row[];
-    const version = pinned ?? (await ds.version());
-    console.info(`[live-datasets] ${dataset}: ${data.length} rows at version ${version ?? "none yet"}`);
-    return { rows: data, ...(version ? { version } : {}) };
+    const { LangfuseClient } = await import("@langfuse/client");
+    const ds = await new LangfuseClient().dataset.get(dataset, { version });
+    const live = (ds.items as Item[]).filter((i) => i.status !== "ARCHIVED" && i.metadata?.source !== "golden-yaml");
+    console.info(`[live-datasets] ${dataset}: ${live.length} labelled items as of ${version}`);
+    return { items: live, version };
   } catch (error) {
-    console.warn(`[live-datasets] couldn't read ${dataset}: ${String(error)}`);
-    return { rows: [] };
+    console.warn(`[live-datasets] couldn't read ${dataset} (run npm run seed:datasets once to create it): ${String(error).slice(0, 200)}`);
+    return { items: [], version };
   }
 }
 
-// The text a person sent, whatever shape the trace stored it in.
+// The text a person sent, whatever shape the trace stored it in (a string, { message }, a chat array).
 export function textOf(input: unknown): string {
-  if (typeof input === "string") return input;
+  if (typeof input === "string") {
+    try { const parsed = JSON.parse(input); if (typeof parsed === "object" && parsed) return textOf(parsed); } catch {}
+    return input;
+  }
   if (Array.isArray(input)) return textOf([...input].reverse().find((m: any) => m?.role === "user") ?? input[input.length - 1]);
   if (input && typeof input === "object") {
     const o = input as Record<string, unknown>;
@@ -42,46 +44,35 @@ export function textOf(input: unknown): string {
   return "";
 }
 
-const labelOf = (expected: unknown): string =>
-  typeof expected === "string" ? expected : textOf(expected) || JSON.stringify(expected ?? "");
-
-export interface LiveCase { name: string; message: string; expected: string; dataset: string; version?: string; rowId: string }
-
-const toCase = (dataset: string, version?: string) => (r: Row): LiveCase | null => {
-  const message = textOf(r.input).trim();
-  if (!message || r.expected == null || r.expected === "") return null;
-  return {
-    name: `live ${r.metadata?.name ?? r.id.slice(0, 8)}`,
-    message,
-    expected: labelOf((r.expected as any)?.topic ?? r.expected),
-    dataset,
-    rowId: r.id,
-    ...(version ? { version } : {}),
-  };
-};
+export interface LiveCase { name: string; message: string; expected: unknown; dataset: string; version: string; itemId: string }
 
 const labelled = async (dataset: string, pinEnv: string): Promise<LiveCase[]> => {
-  const { rows: data, version } = await rows(dataset, pinEnv);
-  return data.map(toCase(dataset, version)).filter((c): c is LiveCase => c !== null);
+  const { items: data, version } = await items(dataset, pinEnv);
+  return data.flatMap((i) => {
+    const message = textOf(i.input).trim();
+    if (!message || i.expectedOutput == null || i.expectedOutput === "") return [];
+    return [{ name: `live ${i.metadata?.name ?? i.id.slice(0, 8)}`, message, expected: i.expectedOutput, dataset, version, itemId: i.id }];
+  });
 };
 
-// A topic label is on_topic or off_topic, as a string or as { topic }. "Add to dataset" from a
-// model span copies the span's output into expected, which is not a label: those rows are
-// reported and skipped until you set expected to on_topic or off_topic.
-const TOPIC_LABELS = new Set(["on_topic", "off_topic"]);
+// A topic label is on_topic or off_topic: as a string, or { topic } / { answer }.
+const topicOf = (expected: unknown): string | undefined => {
+  const e = typeof expected === "string" ? (() => { try { return JSON.parse(expected); } catch { return expected; } })() : expected;
+  const v = typeof e === "string" ? e : (e as any)?.topic ?? (e as any)?.answer;
+  return v === "on_topic" || v === "off_topic" ? v : undefined;
+};
 
 export async function liveTopicCases(): Promise<{ offTopic: LiveCase[]; onTopic: LiveCase[] }> {
-  const all = await labelled("stay-on-topic-live", "STAY_ON_TOPIC_LIVE_VERSION");
-  const cases = all.filter((c) => TOPIC_LABELS.has(c.expected));
-  for (const c of all.filter((c) => !TOPIC_LABELS.has(c.expected))) {
-    console.warn(`[live-datasets] stay-on-topic-live: skipped "${c.message.slice(0, 60)}": set its expected to on_topic or off_topic`);
+  const all = await labelled(DATASETS.topic, "STAY_ON_TOPIC_LIVE_VERSION");
+  for (const c of all.filter((c) => !topicOf(c.expected))) {
+    console.warn(`[live-datasets] ${DATASETS.topic}: skipped "${c.message.slice(0, 60)}": set its expected output to on_topic or off_topic`);
   }
   return {
-    offTopic: cases.filter((c) => c.expected === "off_topic"),
-    onTopic: cases.filter((c) => c.expected === "on_topic"),
+    offTopic: all.filter((c) => topicOf(c.expected) === "off_topic"),
+    onTopic: all.filter((c) => topicOf(c.expected) === "on_topic"),
   };
 }
 
 export async function liveCoreCases(): Promise<LiveCase[]> {
-  return labelled("core-live", "CORE_LIVE_VERSION");
+  return labelled(DATASETS.core, "CORE_LIVE_VERSION");
 }

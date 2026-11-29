@@ -18,22 +18,27 @@
     "view": "node scripts/view-evals.mjs",
     "eval:topic": "eve eval stay-on-topic",
     "eval:topic:openai": "STAY_ON_TOPIC_PROVIDER=openai eve eval stay-on-topic",
-    "seed:datasets": "node --env-file=.env scripts/seed-braintrust-datasets.mjs",
-    "test:rows": "node --test evals/lib/braintrust-row.test.mts"
+    "seed:datasets": "node --env-file-if-exists=.env scripts/seed-langfuse-datasets.mts",
+    "test:rows": "node --test evals/lib/eval-row.test.mts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",
     "@ai-sdk/openai": "^4.0.125",
     "@ai-sdk/typesafe-ai": "^3.0.44",
+    "@langfuse/client": "^6.1.1",
+    "@langfuse/otel": "^6.1.1",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/sdk-trace-node": "^2.12.1",
     "@vercel/connect": "2.7.0",
+    "@vercel/otel": "^2.3.0",
     "ai": "^7.0.172",
-    "braintrust": "^3.44.0",
     "eve": "^1.5.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.x",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": "26.x"

@@ -96,7 +96,7 @@
       "file": "package.json",
       "line": 19,
       "title": "16. One command per model",
-      "description": "👀 **Look here.** `npm run eval:topic` runs on Jev, and `npm run eval:topic:openai` runs the same set on OpenAI. Compare the two runs in Braintrust or with `npm run view`."
+      "description": "👀 **Look here.** `npm run eval:topic` runs on Jev, and `npm run eval:topic:openai` runs the same set on OpenAI. Compare the two dataset runs in Langfuse, or with `npm run view`."
     },
     {
       "file": "ui/vite.config.ts",

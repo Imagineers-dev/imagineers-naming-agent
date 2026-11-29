@@ -4,20 +4,16 @@
 // Evals lesson: keep the judge separate from the thing it grades.
 import { defineEvalConfig } from "eve/evals";
 import { anthropic } from "@ai-sdk/anthropic";
-import { richBraintrustReporter } from "./lib/braintrust-reporter.js";
+import { langfuseReporter } from "./lib/langfuse-reporter.js";
 
-// STEP 13: ship every run to Braintrust. eve still runs and scores everything; the reporter
-// only uploads the results as one Braintrust "experiment" per run, so you can compare runs.
-// It switches on once BRAINTRUST_API_KEY is in .env; without it, evals run exactly as before.
-// Skip one upload with:  npx eve eval core --skip-report
-// The reporter is our own (STEP 15, evals/lib/braintrust-reporter.ts) so each row also shows
-// its model calls, tool calls, tokens and cost.
+// STEP 13: log every run to Langfuse as dataset runs (evals/lib/langfuse-reporter.ts). eve still
+// runs and scores everything; the reporter only records the results. It switches on once
+// LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are in .env. Skip one upload with --skip-report.
 // Evals lesson: one score means little; the change between two runs is what you act on.
-const braintrust = process.env.BRAINTRUST_API_KEY
-  ? [richBraintrustReporter({ projectName: "naming-agent" })]
-  : [];
+const reporters =
+  process.env.LANGFUSE_PUBLIC_KEY && process.env.LANGFUSE_SECRET_KEY ? [langfuseReporter()] : [];
 
 export default defineEvalConfig({
   judge: { model: anthropic.evaluationModel("claude-sonnet-5-5") },
-  reporters: braintrust,
+  reporters,
 });

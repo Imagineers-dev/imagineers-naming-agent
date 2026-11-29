@@ -58,12 +58,21 @@ npm run eval:topic          # Jev
 npm run eval:topic:openai   # OpenAI, same set
 ```
 
-## Eval data: golden seeds in git, the rest in Braintrust
+## Eval data: golden seeds in git, the rest in Langfuse
 
+Add to `.env`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`
+(for example `https://cloud.langfuse.com`). Without them, nothing is traced or reported.
+
+- Agent traces and stay-on-topic verdicts go to Langfuse over OpenTelemetry (`agent/instrumentation/`).
 - `evals/data/*.yaml` hold small, fixed golden sets that work offline.
-- Cases that grow from real use live in Braintrust datasets (project `naming-agent`):
-  `stay-on-topic-live` (expected `on_topic` / `off_topic`) and `core-live` (expected: a note).
-  Label a trace in Braintrust and "Add to dataset"; the evals pick it up on the next run.
-- Rows without an expected value are ignored. Each run prints the dataset version it read; pin one
-  with `STAY_ON_TOPIC_LIVE_VERSION` / `CORE_LIVE_VERSION`.
-- One-off, to move the 20 guardrail cases that left the YAML: `npm run seed:datasets`.
+- Cases that grow from real use live in Langfuse datasets: `stay-on-topic-live` (expected output
+  `on_topic` / `off_topic`) and `core-live` (expected output: a note). In Langfuse, open a trace or
+  its `stay-on-topic` observation, "Add to dataset", and set the expected output.
+- Every eval run is logged as a Langfuse dataset run, named `<branch> · <provider> · <time>`.
+- Each run reads the datasets as of its start time; pin one with `STAY_ON_TOPIC_LIVE_VERSION` /
+  `CORE_LIVE_VERSION` (an ISO timestamp).
+
+```bash
+npm run seed:datasets   # once: create the datasets, mirror the golden YAML, add the 20 moved cases
+npm run test:rows       # offline check of what each run item will contain
+```

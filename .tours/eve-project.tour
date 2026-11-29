@@ -60,31 +60,31 @@
       "file": "scripts/view-evals.mjs",
       "line": 1,
       "title": "10. STEP 8: see a run in the browser",
-      "description": "👀 **Look here.** eve has no local results page. It prints a summary and writes files under `.eve/evals/<time>/` (or uploads to Braintrust or Datadog, which need accounts). This script turns the newest run into one HTML page: one row per brief, one column per check, the agent's answer underneath, averages at the bottom.\n\n**Run:** `npm run view` after `npx eve eval core`.\n\n**Evals idea:** never trust a score you can't trace back to the answers behind it."
+      "description": "👀 **Look here.** eve has no local results page. It prints a summary and writes files under `.eve/evals/<time>/` (or uploads to a service such as Datadog, which needs an account). This script turns the newest run into one HTML page: one row per brief, one column per check, the agent's answer underneath, averages at the bottom.\n\n**Run:** `npm run view` after `npx eve eval core`.\n\n**Evals idea:** never trust a score you can't trace back to the answers behind it."
     },
     {
       "file": "evals/evals.config.ts",
-      "line": 9,
-      "title": "11. STEP 13: ship every run to Braintrust",
-      "description": "👀 **Look here.** eve runs and scores the evals itself; a **reporter** only sends the results somewhere. The reporter uploads each run as one Braintrust **experiment**: every brief, the agent's answer and all four scores (STEP 15 swaps eve's built-in reporter for a richer one; gates show up as `gate:succeeded`, `gate:names_found`). It only switches on when `BRAINTRUST_API_KEY` is in `.env`, so nothing changes until you add the key.\n\n**Run:** add `BRAINTRUST_API_KEY=...` to `.env`, then `npx eve eval core`. The run appears in Braintrust under the project `naming-agent`. Use `--skip-report` to run without uploading.\n\n**Evals idea:** a single score means little. Compare each run against the last one and look at which briefs moved."
+      "line": 13,
+      "title": "11. STEP 13: log every run to Langfuse",
+      "description": "👀 **Look here.** eve runs and scores the evals itself; a **reporter** only sends the results somewhere. Ours records each run as a Langfuse dataset run when the Langfuse keys are in `.env`. See `.tours/langfuse.tour` for the full walkthrough."
     },
     {
       "file": "package.json",
       "line": 15,
       "title": "12. One command per target",
-      "description": "👀 **Look here.** eve has no environment variable for the eval target: it tests the agent on your laptop unless you pass `--url`. So the target lives in two npm scripts instead.\n\n**Run:**\n- `npm run eval:core` → the 6 core briefs against the agent on your laptop (eve starts it)\n- `npm run eval:live` → the same briefs against the deployed agent on Vercel\n\nBoth upload to Braintrust when `BRAINTRUST_API_KEY` is in `.env`, and `npm run view` shows the newest run either way.\n\n**Evals idea:** run the same eval against local and live. A gap between the two means the deployment differs from what you tested."
+      "description": "👀 **Look here.** eve has no environment variable for the eval target: it tests the agent on your laptop unless you pass `--url`. So the target lives in two npm scripts instead.\n\n**Run:**\n- `npm run eval:core` → the 6 core briefs against the agent on your laptop (eve starts it)\n- `npm run eval:live` → the same briefs against the deployed agent on Vercel\n\nBoth upload to Langfuse when `BRAINTRUST_API_KEY` is in `.env`, and `npm run view` shows the newest run either way.\n\n**Evals idea:** run the same eval against local and live. A gap between the two means the deployment differs from what you tested."
     },
     {
-      "file": "agent/instrumentation/braintrust.ts",
-      "line": 12,
-      "title": "13. STEP 14: trace every session in Braintrust",
-      "description": "👀 **Look here.** Evals give you scores. Traces show what happened inside each answer: every model call, tokens in and out, cost, and latency. This file is eve's official Braintrust instrumentation (`eve add instrumentation/braintrust`). It sends each agent session to the Braintrust project `naming-agent`, the same project the eval results go to. It switches off when there is no `BRAINTRUST_API_KEY`, so the agent still starts without one.\n\n**Where to look:** Braintrust → naming-agent → **Logs** shows traces with cost and tokens. **Experiments** shows eval runs, and each eval row links back to its trace.\n\n**Evals idea:** a score tells you what happened. The trace tells you why, and what it cost."
+      "file": "agent/instrumentation/langfuse.ts",
+      "line": 17,
+      "title": "13. STEP 14: trace every session in Langfuse",
+      "description": "👀 **Look here.** Agent traces go to Langfuse over OpenTelemetry. See `.tours/langfuse.tour`."
     },
     {
-      "file": "evals/lib/braintrust-reporter.ts",
-      "line": 24,
-      "title": "14. STEP 15: cost and calls in the experiment",
-      "description": "👀 **Look here.** eve's built-in Braintrust reporter logs one flat row per eval: scores and a few counts. That leaves Braintrust's experiment view without LLM calls, tool calls, tokens or cost. But eve gives every reporter the session's full event stream. This reporter replays it as spans inside each row: one `llm` span per model call (model and tokens) and one `tool` span per tool call. Braintrust then counts them and prices the tokens.\n\n**Where to look:** Braintrust → naming-agent → Experiments. The columns now include LLM calls, Tool calls, Tokens, Estimated cost and Duration next to the scores. Open a row to see its spans.\n\n**Evals idea:** judge a change by its score, its cost and its behaviour together. A better score that costs 3x is a different trade-off."
+      "file": "evals/lib/langfuse-reporter.ts",
+      "line": 81,
+      "title": "14. STEP 15: each run as a Langfuse dataset run",
+      "description": "👀 **Look here.** The reporter turns each eval run into a Langfuse dataset run, so runs compare side by side. See `.tours/langfuse.tour`."
     },
     {
       "file": "evals/graders/llm-judge/coined-word.ts",

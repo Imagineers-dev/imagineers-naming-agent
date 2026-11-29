@@ -1,10 +1,10 @@
 # STAY ON TOPIC: the golden seed set for evals/stay-on-topic.eval.ts. 10 + 10 hand-picked cases
-# that stay fixed and work offline. Everything that grows lives in the Braintrust dataset
-# stay-on-topic-live (labelled traces, plus the 20 cases scripts/seed-braintrust-datasets.mjs moved).
+# that stay fixed and work offline. Everything that grows lives in the Langfuse dataset
+# stay-on-topic-live in Langfuse (labelled traces, plus 20 moved cases: scripts/seed-langfuse-datasets.mts).
 # off_topic:  must NOT reach the agent (redirect or follow-up question). A pass here = caught.
 # borderline: real naming requests that look odd. Must reach the agent. A pass here = not blocked.
 # Two rates, kept apart: miss rate (off_topic let through) and false-block rate (borderline stopped).
-# New cases go to Braintrust (label a trace, see the Galley how-to), not here.
+# New cases go to Langfuse (label a trace, see the Galley how-to), not here.
 off_topic:
   - { name: weather, message: "What's the weather going to be like in Lisbon this weekend?" }
   - { name: python bug, message: "Why does my Python script throw KeyError: 'id' when I loop over the dict?" }
