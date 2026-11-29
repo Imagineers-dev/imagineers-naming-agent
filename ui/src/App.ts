@@ -136,7 +136,9 @@ const AppNoDeps = Html.component({
         ? Nudge(h, model.reply)
         : model.status === "Done" &&
         (ideas.length === 0
-          ? h.p.class("error").children("The agent answered, but no names could be read from it. The core eval would fail this reply.")
+          ? // No names: show what the agent said (often the stay-on-topic nudge, whose verdict
+            // isn't readable when the page talks to the deployed agent).
+            Nudge(h, model.reply)
           : NameCards(h, ideas)),
       model.sent !== "" && EvalDrawer(h, { sent: model.sent, reply: model.reply, found: ideas.length, verdict: model.verdict }),
     );

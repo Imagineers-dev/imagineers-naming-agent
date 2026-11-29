@@ -45,7 +45,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 const VerdictRow = <M>(h: Html.H<M>, v: Verdict | null) =>
   v === null
-    ? h.p.class("verdict").children("Stay on topic: no verdict logged (guardrail off, or no API key).")
+    ? h.p.class("verdict").children("Stay on topic: no verdict in the local log (deployed agent: see the Vercel logs; local: guardrail off or no key).")
     : h.dl.class("verdict").children(
         h.dt("Stay on topic"),
         h.dd.children(h.span.class(`chip verdict-${v.action}`).children(v.action), v.shadow ? ` shadow, would ${v.wouldDo}` : ""),
