@@ -64,8 +64,17 @@ const labelled = async (dataset: string, pinEnv: string): Promise<LiveCase[]> =>
   return data.map(toCase(dataset, version)).filter((c): c is LiveCase => c !== null);
 };
 
+// A topic label is on_topic or off_topic, as a string or as { topic }. "Add to dataset" from a
+// model span copies the span's output into expected, which is not a label: those rows are
+// reported and skipped until you set expected to on_topic or off_topic.
+const TOPIC_LABELS = new Set(["on_topic", "off_topic"]);
+
 export async function liveTopicCases(): Promise<{ offTopic: LiveCase[]; onTopic: LiveCase[] }> {
-  const cases = await labelled("stay-on-topic-live", "STAY_ON_TOPIC_LIVE_VERSION");
+  const all = await labelled("stay-on-topic-live", "STAY_ON_TOPIC_LIVE_VERSION");
+  const cases = all.filter((c) => TOPIC_LABELS.has(c.expected));
+  for (const c of all.filter((c) => !TOPIC_LABELS.has(c.expected))) {
+    console.warn(`[live-datasets] stay-on-topic-live: skipped "${c.message.slice(0, 60)}": set its expected to on_topic or off_topic`);
+  }
   return {
     offTopic: cases.filter((c) => c.expected === "off_topic"),
     onTopic: cases.filter((c) => c.expected === "on_topic"),
