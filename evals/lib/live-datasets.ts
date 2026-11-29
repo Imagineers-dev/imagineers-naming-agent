@@ -45,7 +45,7 @@ export function textOf(input: unknown): string {
 const labelOf = (expected: unknown): string =>
   typeof expected === "string" ? expected : textOf(expected) || JSON.stringify(expected ?? "");
 
-export interface LiveCase { name: string; message: string; expected: string; dataset: string; version?: string }
+export interface LiveCase { name: string; message: string; expected: string; dataset: string; version?: string; rowId: string }
 
 const toCase = (dataset: string, version?: string) => (r: Row): LiveCase | null => {
   const message = textOf(r.input).trim();
@@ -55,6 +55,7 @@ const toCase = (dataset: string, version?: string) => (r: Row): LiveCase | null 
     message,
     expected: labelOf((r.expected as any)?.topic ?? r.expected),
     dataset,
+    rowId: r.id,
     ...(version ? { version } : {}),
   };
 };

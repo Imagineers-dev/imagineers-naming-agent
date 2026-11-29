@@ -10,6 +10,7 @@
 // Evals lesson: put cost and behaviour next to the score. A better score that costs 3x
 // or takes 5 tool calls is a different trade-off.
 import type { EvalReporter } from "eve/evals/reporters";
+import { buildRow } from "./braintrust-row.js";
 
 type SessionEvent = {
   type: string;
@@ -21,6 +22,9 @@ type SessionEvent = {
 const braintrustModelName = (id: string) => id.split("/").pop()!.replace(/\./g, "-");
 const seconds = (iso?: string) => (iso ? Date.parse(iso) / 1000 : undefined);
 
+// Which decision model the stay-on-topic check used in this run (see agent/lib/stay-on-topic).
+const topicProvider = () => (process.env.STAY_ON_TOPIC_PROVIDER === "openai" ? "openai" : "jev");
+
 export function richBraintrustReporter(options: { projectName: string }): EvalReporter {
   let bt: typeof import("braintrust") | undefined;
   let experiment: any;
@@ -31,12 +35,12 @@ export function richBraintrustReporter(options: { projectName: string }): EvalRe
       experiment = bt.init({
         project: options.projectName,
         setCurrent: false,
-        metadata: { eveTargetKind: target.kind, eveTargetUrl: target.url, eveEvalIds: evaluations.map((e) => e.id) },
-        tags: ["eve", `target:${target.kind}`],
+        metadata: { eveTargetKind: target.kind, eveTargetUrl: target.url, eveEvalIds: evaluations.map((e) => e.id), topicProvider: topicProvider() },
+        tags: ["eve", `target:${target.kind}`, `topic-provider:${topicProvider()}`],
       });
     },
 
-    onEvalComplete(result) {
+    onEvalComplete(result, context) {
       if (!experiment) return;
       const events: SessionEvent[] = (result.result.sessions ?? []).flatMap((s: any) => s.events ?? []);
 
@@ -46,34 +50,28 @@ export function richBraintrustReporter(options: { projectName: string }): EvalRe
         .flatMap((e) => (e.data?.parts ?? []).filter((p: any) => p.kind === "text").map((p: any) => p.text))
         .join("\n");
 
-      // Scores: same names as eve's reporter (gates get a "gate:" prefix).
-      const scores: Record<string, number> = {};
-      for (const a of result.assertions) {
-        if (a.errored || typeof a.score !== "number") continue;
-        const name = (a.severity === "gate" ? "gate:" : "") + (a.key ?? a.name);
-        scores[name] = Math.min(scores[name] ?? 1, a.score);
-      }
+      // STEP 27: the row itself comes from buildRow (evals/lib/braintrust-row.ts), tested offline.
+      const row = buildRow(
+        {
+          id: result.id,
+          attempt: result.attempt,
+          verdict: result.verdict,
+          reply: result.result.reply,
+          sessionId: result.result.sessionId,
+          brief,
+          models: result.result.derived?.models,
+          traceIds: [...new Set((result.result.traceContexts ?? []).map((t: any) => t.traceId))],
+          assertions: result.assertions as any,
+          evalTags: context?.evaluation.tags,
+          evalMetadata: context?.evaluation.metadata as Record<string, unknown> | undefined,
+          error: result.error,
+        },
+        { provider: context?.evaluation.tags?.includes("stay-on-topic") ? topicProvider() : undefined },
+      );
 
       const root = experiment.startSpan({ name: result.id, type: "task", startTime: seconds(result.startedAt) });
       // (No custom `id` here: Braintrust would file it as a separate row from the span.)
-      // STEP 24: evals that never send a turn (like stay-on-topic) have no brief in the stream.
-      // They put their input and output in a score's metadata as evalInput / evalOutput instead.
-      const fromScores = (k: "evalInput" | "evalOutput") =>
-        result.assertions.map((a: any) => a.metadata?.[k]).find((x: unknown) => x !== undefined);
-      root.log({
-        input: brief ? { brief } : { brief: fromScores("evalInput") ?? "" },
-        output: result.result.reply || fromScores("evalOutput") || "",
-        error: result.error,
-        scores,
-        metadata: {
-          eveId: result.attempt ? `${result.id}#${result.attempt}` : result.id,
-          eveVerdict: result.verdict,
-          eveSessionId: result.result.sessionId,
-          eveModels: result.result.derived?.models,
-          eveTraceIds: [...new Set((result.result.traceContexts ?? []).map((t: any) => t.traceId))],
-          eveFailedAssertions: result.assertions.filter((a) => a.passed === false).map((a) => ({ name: a.key ?? a.name, message: a.message })),
-        },
-      });
+      root.log({ ...row, error: result.error });
 
       // Model calls: model.started → model.settled, tokens from usage.recorded (same runId).
       const openModel = new Map<string, { start?: number; model: string }>();

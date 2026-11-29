@@ -63,10 +63,40 @@
       "description": "👀 **Look here.** `npm run seed:datasets` uploads the 20 cases that left the YAML into `stay-on-topic-live`, already labelled. Each has a fixed id, so running it twice updates rather than duplicates."
     },
     {
+      "file": "evals/lib/case-meta.ts",
+      "line": 6,
+      "title": "11. Every case describes itself",
+      "description": "👀 **Look here.** Each eval case now carries `metadata.case`: its name, input, expected outcome, and where it came from. That's either the golden YAML, or a Braintrust dataset with its version and row id. The reporter reads it, so rows are complete even for evals that never start an agent turn.\n\n**Evals idea:** an experiment row you can't read is a row you can't debug."
+    },
+    {
+      "file": "evals/stay-on-topic.eval.ts",
+      "line": 33,
+      "title": "12. The guardrail eval's expected outcome",
+      "description": "👀 **Look here.** Off-topic cases expect `{ topic: off_topic, outcome: redirect or ask }`, and borderline cases expect `{ topic: on_topic, outcome: allow }`. A case from Braintrust also records its dataset, version and row id."
+    },
+    {
+      "file": "evals/core.eval.ts",
+      "line": 16,
+      "title": "13. Core's expected outcome",
+      "description": "👀 **Look here.** A YAML brief can set its own `expected`. Otherwise it gets the rubric's rule (five names, each one coined word that flows). A brief from `core-live` uses the note you wrote in Braintrust."
+    },
+    {
+      "file": "evals/lib/braintrust-row.ts",
+      "line": 41,
+      "title": "14. One function builds every row",
+      "description": "👀 **Look here.** `buildRow` decides everything in an experiment row: input, output (the reply, or the guardrail's verdict), expected, scores, metadata (case, source, dataset version, provider) and tags (`source:…`, `provider:…`). It's pure, so it can be tested offline."
+    },
+    {
       "file": "evals/lib/braintrust-reporter.ts",
-      "line": 59,
-      "title": "11. Fix: the guardrail eval's rows had empty inputs",
-      "description": "👀 **Look here.** The Braintrust reporter took each row's input from the agent's session (the brief it received). The stay-on-topic eval never starts an agent turn, so every row showed an empty brief and no output. Now an eval with no turn passes its input and output in a score's metadata (`evalInput` / `evalOutput`, set in `evals/stay-on-topic.eval.ts`), and the reporter uses those when the session has none.\n\n**Evals idea:** an experiment row you can't read is a row you can't debug. Check that every kind of eval shows its input and output in Braintrust."
+      "line": 53,
+      "title": "15. The reporter just uses it",
+      "description": "👀 **Look here.** The reporter collects what eve hands it, including the eval's own metadata, and logs whatever `buildRow` returns. The experiment also gets a `topic-provider:jev` or `topic-provider:openai` tag, so you can tell the two runs apart."
+    },
+    {
+      "file": "evals/lib/braintrust-row.test.mts",
+      "line": 1,
+      "title": "16. Proof, offline",
+      "description": "👀 **Look here.** `npm run test:rows` builds the exact rows for four cases (topic and core, each from YAML and from Braintrust), prints them, and fails if a required field is empty. It also checks that a case without metadata is caught. It calls no outside service."
     }
   ]
 }

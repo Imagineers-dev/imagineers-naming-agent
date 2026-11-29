@@ -18,7 +18,8 @@
     "view": "node scripts/view-evals.mjs",
     "eval:topic": "eve eval stay-on-topic",
     "eval:topic:openai": "STAY_ON_TOPIC_PROVIDER=openai eve eval stay-on-topic",
-    "seed:datasets": "node --env-file=.env scripts/seed-braintrust-datasets.mjs"
+    "seed:datasets": "node --env-file=.env scripts/seed-braintrust-datasets.mjs",
+    "test:rows": "node --test evals/lib/braintrust-row.test.mts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",

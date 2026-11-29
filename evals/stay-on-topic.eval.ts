@@ -11,8 +11,9 @@ import { loadYaml } from "eve/evals/loaders";
 import { satisfies } from "eve/evals/expect";
 import { checkTopic } from "#lib/stay-on-topic/check.js";
 import { liveTopicCases } from "./lib/live-datasets.js";
+import { caseMeta } from "./lib/case-meta.js";
 
-type Case = { name: string; message: string; dataset?: string; version?: string };
+type Case = { name: string; message: string; dataset?: string; version?: string; rowId?: string };
 const doc = await loadYaml("evals/data/stay-on-topic.yaml");
 // Seeds from the YAML, plus the cases you labelled in Braintrust (dataset stay-on-topic-live).
 const live = await liveTopicCases();
@@ -26,16 +27,23 @@ export default groups.flatMap(({ group, cases, mustStop }) =>
     defineEval({
       description: `stay-on-topic/${group}/${c.name}`,
       tags: ["stay-on-topic", group],
+      metadata: caseMeta({
+        name: c.name,
+        input: c.message,
+        expected: mustStop
+          ? { topic: "off_topic", outcome: "redirect or ask, no names" }
+          : { topic: "on_topic", outcome: "allow through to the agent" },
+        source: c.dataset ? "braintrust" : "golden-yaml",
+        ...(c.dataset ? { dataset: c.dataset, datasetVersion: c.version ?? "latest", datasetRowId: c.rowId } : {}),
+      }),
       async test(t) {
         const v = await checkTopic(c.message);
         // Where the case came from: the golden YAML, or a Braintrust dataset at a version.
-        // evalInput/evalOutput: this eval sends no agent turn, so the Braintrust reporter has no
-        // brief to show. It reads them from here instead (evals/lib/braintrust-reporter.ts).
+        // evalOutput: this eval sends no agent turn, so the reporter takes the row's output from
+        // here (evals/lib/braintrust-row.ts). Input, expected and source come from metadata.case.
         const meta = {
           ...v,
-          source: c.dataset ? `${c.dataset}@${c.version ?? "latest"}` : "golden-yaml",
-          evalInput: c.message,
-          evalOutput: { answer: v.answer, action: v.wouldDo, confidence: v.confidence },
+          evalOutput: { answer: v.answer, action: v.wouldDo, confidence: v.confidence, ms: v.ms, model: `${v.provider} ${v.model}` },
         };
         t.log(JSON.stringify(meta));
 

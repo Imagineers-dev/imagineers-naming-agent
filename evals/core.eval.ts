@@ -8,17 +8,33 @@ import { namesFound } from "./graders/code/names-found.js";
 import { oneWord } from "./graders/code/one-word.js";
 import { coinedWord } from "./graders/llm-judge/coined-word.js";
 import { liveCoreCases } from "./lib/live-datasets.js";
+import { caseMeta, type CaseMeta } from "./lib/case-meta.js";
 
 const doc = await loadYaml("evals/data/core.yaml");
 // STEP 23: the YAML briefs, plus briefs you labelled in Braintrust (dataset core-live).
-const live = (await liveCoreCases()).map((c) => ({ name: c.name, brief: c.message }));
-// (Each live case's dataset version is printed when the eval loads: see [live-datasets].)
-const cases = [...(doc.cases as readonly { name: string; brief: string }[]), ...live];
+// What every core answer should be, unless the case says more (the coined-word rubric).
+const DEFAULT_EXPECTED = "5 names, each one coined word that flows (evals/rubrics/coined-word.md)";
+type CoreCase = { name: string; brief: string; meta: CaseMeta };
+const golden: CoreCase[] = (doc.cases as { name: string; brief: string; expected?: string }[]).map((c) => ({
+  name: c.name,
+  brief: c.brief,
+  meta: { name: c.name, input: c.brief, expected: c.expected ?? DEFAULT_EXPECTED, source: "golden-yaml" },
+}));
+const live: CoreCase[] = (await liveCoreCases()).map((c) => ({
+  name: c.name,
+  brief: c.message,
+  meta: {
+    name: c.name, input: c.message, expected: c.expected, source: "braintrust",
+    dataset: c.dataset, datasetVersion: c.version ?? "latest", datasetRowId: c.rowId,
+  },
+}));
+const cases = [...golden, ...live];
 
 export default cases.map((c) =>
   defineEval({
     description: `core/${c.name}`,
     tags: ["core"],
+    metadata: caseMeta(c.meta),
     async test(t) {
       const turn = await t.send(c.brief);
       t.succeeded(); // gate: the agent answered without failing
