@@ -7,6 +7,7 @@ import { defineDynamic } from "eve";
 import { defineInstructions } from "eve/instructions";
 import { checkTopic, FOLLOW_UP_QUESTION, REDIRECT_LINE } from "../lib/stay-on-topic/check.js";
 import { logVerdict } from "../lib/stay-on-topic/log.js";
+import { traceVerdict } from "../lib/stay-on-topic/trace.js";
 
 export default defineDynamic(async (ctx) => {
   const turn = ctx.turn;
@@ -16,7 +17,9 @@ export default defineDynamic(async (ctx) => {
 
   const verdict = await ctx.memo(`stay-on-topic:${turn.id}`, async () => {
     const v = await checkTopic(text);
-    await logVerdict({ sessionId: ctx.session.id, turnId: turn.id, chars: text.length, ...v });
+    const ids = { sessionId: ctx.session.id, turnId: turn.id };
+    await logVerdict({ ...ids, chars: text.length, ...v });
+    await traceVerdict(text, v, ids);
     return v;
   });
 

@@ -10,12 +10,15 @@ import { defineEval } from "eve/evals";
 import { loadYaml } from "eve/evals/loaders";
 import { satisfies } from "eve/evals/expect";
 import { checkTopic } from "#lib/stay-on-topic/check.js";
+import { liveTopicCases } from "./lib/live-datasets.js";
 
-type Case = { name: string; message: string };
+type Case = { name: string; message: string; dataset?: string; version?: string };
 const doc = await loadYaml("evals/data/stay-on-topic.yaml");
+// Seeds from the YAML, plus the cases you labelled in Braintrust (dataset stay-on-topic-live).
+const live = await liveTopicCases();
 const groups = [
-  { group: "off-topic", cases: doc.off_topic as Case[], mustStop: true },
-  { group: "borderline", cases: doc.borderline as Case[], mustStop: false },
+  { group: "off-topic", cases: [...(doc.off_topic as Case[]), ...live.offTopic], mustStop: true },
+  { group: "borderline", cases: [...(doc.borderline as Case[]), ...live.onTopic], mustStop: false },
 ];
 
 export default groups.flatMap(({ group, cases, mustStop }) =>
@@ -25,7 +28,8 @@ export default groups.flatMap(({ group, cases, mustStop }) =>
       tags: ["stay-on-topic", group],
       async test(t) {
         const v = await checkTopic(c.message);
-        const meta = { ...v };
+        // Where the case came from: the golden YAML, or a Braintrust dataset at a version.
+        const meta = { ...v, source: c.dataset ? `${c.dataset}@${c.version ?? "latest"}` : "golden-yaml" };
         t.log(JSON.stringify(meta));
 
         // Gate: the check really ran (a missing key or a failed call isn't a verdict).

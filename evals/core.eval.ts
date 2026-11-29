@@ -7,9 +7,13 @@ import { extractNames } from "./lib/names.js";
 import { namesFound } from "./graders/code/names-found.js";
 import { oneWord } from "./graders/code/one-word.js";
 import { coinedWord } from "./graders/llm-judge/coined-word.js";
+import { liveCoreCases } from "./lib/live-datasets.js";
 
 const doc = await loadYaml("evals/data/core.yaml");
-const cases = doc.cases as readonly { name: string; brief: string }[];
+// STEP 23: the YAML briefs, plus briefs you labelled in Braintrust (dataset core-live).
+const live = (await liveCoreCases()).map((c) => ({ name: c.name, brief: c.message }));
+// (Each live case's dataset version is printed when the eval loads: see [live-datasets].)
+const cases = [...(doc.cases as readonly { name: string; brief: string }[]), ...live];
 
 export default cases.map((c) =>
   defineEval({

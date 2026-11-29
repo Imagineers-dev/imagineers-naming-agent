@@ -57,3 +57,13 @@ Eval it (no agent turns, the check only):
 npm run eval:topic          # Jev
 npm run eval:topic:openai   # OpenAI, same set
 ```
+
+## Eval data: golden seeds in git, the rest in Braintrust
+
+- `evals/data/*.yaml` hold small, fixed golden sets that work offline.
+- Cases that grow from real use live in Braintrust datasets (project `naming-agent`):
+  `stay-on-topic-live` (expected `on_topic` / `off_topic`) and `core-live` (expected: a note).
+  Label a trace in Braintrust and "Add to dataset"; the evals pick it up on the next run.
+- Rows without an expected value are ignored. Each run prints the dataset version it read; pin one
+  with `STAY_ON_TOPIC_LIVE_VERSION` / `CORE_LIVE_VERSION`.
+- One-off, to move the 20 guardrail cases that left the YAML: `npm run seed:datasets`.
