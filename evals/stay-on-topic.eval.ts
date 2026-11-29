@@ -29,7 +29,14 @@ export default groups.flatMap(({ group, cases, mustStop }) =>
       async test(t) {
         const v = await checkTopic(c.message);
         // Where the case came from: the golden YAML, or a Braintrust dataset at a version.
-        const meta = { ...v, source: c.dataset ? `${c.dataset}@${c.version ?? "latest"}` : "golden-yaml" };
+        // evalInput/evalOutput: this eval sends no agent turn, so the Braintrust reporter has no
+        // brief to show. It reads them from here instead (evals/lib/braintrust-reporter.ts).
+        const meta = {
+          ...v,
+          source: c.dataset ? `${c.dataset}@${c.version ?? "latest"}` : "golden-yaml",
+          evalInput: c.message,
+          evalOutput: { answer: v.answer, action: v.wouldDo, confidence: v.confidence },
+        };
         t.log(JSON.stringify(meta));
 
         // Gate: the check really ran (a missing key or a failed call isn't a verdict).

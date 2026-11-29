@@ -61,6 +61,12 @@
       "line": 38,
       "title": "10. One-off: move the other 20 cases",
       "description": "👀 **Look here.** `npm run seed:datasets` uploads the 20 cases that left the YAML into `stay-on-topic-live`, already labelled. Each has a fixed id, so running it twice updates rather than duplicates."
+    },
+    {
+      "file": "evals/lib/braintrust-reporter.ts",
+      "line": 59,
+      "title": "11. Fix: the guardrail eval's rows had empty inputs",
+      "description": "👀 **Look here.** The Braintrust reporter took each row's input from the agent's session (the brief it received). The stay-on-topic eval never starts an agent turn, so every row showed an empty brief and no output. Now an eval with no turn passes its input and output in a score's metadata (`evalInput` / `evalOutput`, set in `evals/stay-on-topic.eval.ts`), and the reporter uses those when the session has none.\n\n**Evals idea:** an experiment row you can't read is a row you can't debug. Check that every kind of eval shows its input and output in Braintrust."
     }
   ]
 }

@@ -56,9 +56,13 @@ export function richBraintrustReporter(options: { projectName: string }): EvalRe
 
       const root = experiment.startSpan({ name: result.id, type: "task", startTime: seconds(result.startedAt) });
       // (No custom `id` here: Braintrust would file it as a separate row from the span.)
+      // STEP 24: evals that never send a turn (like stay-on-topic) have no brief in the stream.
+      // They put their input and output in a score's metadata as evalInput / evalOutput instead.
+      const fromScores = (k: "evalInput" | "evalOutput") =>
+        result.assertions.map((a: any) => a.metadata?.[k]).find((x: unknown) => x !== undefined);
       root.log({
-        input: { brief },
-        output: result.result.reply ?? "",
+        input: brief ? { brief } : { brief: fromScores("evalInput") ?? "" },
+        output: result.result.reply || fromScores("evalOutput") || "",
         error: result.error,
         scores,
         metadata: {
