@@ -1,7 +1,7 @@
 // Stateless view pieces for the results: the five name cards, the loading cards and the
 // "for evals" drawer. They only draw what App hands them.
 import type { Html } from "@effect/ui/html";
-import type { NameIdea } from "./reply.ts";
+import { replyParagraphs, type NameIdea } from "./reply.ts";
 import type { Verdict } from "./verdict.ts";
 
 const pad = (i: number) => String(i + 1).padStart(2, "0");
@@ -38,8 +38,12 @@ export const LoadingCards = <M>(h: Html.H<M>) =>
   );
 
 // When the guardrail stopped the message, the agent's one line shows on its own, not as cards.
+// Any reply that isn't a list of names (the redirect, a follow-up question, anything else).
 export const Nudge = <M>(h: Html.H<M>, reply: string) =>
-  h.div.class("nudge").children(h.span.class("nudge-mark").children("↩"), h.p.children(reply));
+  h.div.class("nudge").children(
+    h.span.class("nudge-mark").children("↩"),
+    h.div.class("nudge-text").children(...replyParagraphs(reply).map((p) => h.p.children(p))),
+  );
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 

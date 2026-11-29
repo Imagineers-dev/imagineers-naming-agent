@@ -152,6 +152,7 @@ h1 em { font-style: italic; color: var(--accent); }
   background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent);
   border-radius: 18px; box-shadow: var(--shadow); animation: rise 0.6s var(--ease) both;
 }
+.nudge-text { display: grid; gap: 0.75rem; }
 .nudge p { margin: 0; font: 400 1.3rem/1.45 var(--display); }
 .nudge-mark { font-size: 1.4rem; color: var(--accent); }
 .verdict { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.25rem; margin: 1.25rem 0 0; font-size: 0.9rem; }

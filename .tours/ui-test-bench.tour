@@ -52,7 +52,7 @@
     },
     {
       "file": "ui/src/reply.ts",
-      "line": 18,
+      "line": 23,
       "title": "9. Names as the graders see them, plus a one-line why",
       "description": "👀 **Look here.** `readIdeas` takes the names from `extractNames` in `agents/naming/evals/lib/names.ts`, the same parser the core eval uses, and adds the text after each bold name as its one-line reason. If the parser finds no names, the page says the core eval would fail that reply.\n\n**Evals idea:** the cards are only as good as the parser. If the agent changes its format, the cards go empty here before an eval run tells you."
     },
@@ -70,19 +70,19 @@
     },
     {
       "file": "ui/src/Cards.ts",
-      "line": 8,
+      "line": 9,
       "title": "12. Five name cards",
       "description": "👀 **Look here.** Each name gets a card with its number, the name in display type, its one-line reason, and a reserved \"Domain check\" chip for when the domain-check feature lands. The first card spans the full width. The cards are a plain view function: they only draw what `App` hands them."
     },
     {
       "file": "ui/src/Cards.ts",
-      "line": 22,
+      "line": 23,
       "title": "13. A loading state that feels alive",
       "description": "👀 **Look here.** While the agent works, five ghost cards shimmer and breathe in a stagger, under a \"Thinking up names...\" line with animated dots. It's CSS only, so the Model just says `Running`."
     },
     {
       "file": "ui/src/Cards.ts",
-      "line": 39,
+      "line": 62,
       "title": "14. The drawer for evals",
       "description": "👀 **Look here.** The raw reply and the exact message sent are tucked into a collapsible \"For evals\" drawer, with how many names the parser found.\n\n**Evals idea:** a brief that misbehaves can be copied from here straight into `agents/naming/evals/data/core.yaml`."
     },

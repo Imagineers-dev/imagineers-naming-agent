@@ -92,7 +92,16 @@ test("each answer gets its own outcome from the config", async () => {
   assert.equal(unclear.message, undefined, "unclear never gets the off-topic message");
   assert.notEqual(g.answers.unclear!.hint, g.answers.off_topic!.message);
 
-  for (const [answer, confidence] of [["off_topic", 0.9], ["off_topic", 0.6], ["on_topic", 1], ["error", 0], ["skipped", 0]] as const) {
+  // Off topic but not sure enough to reply: it passes, with off_topic's own hint (stay short,
+  // steer back to naming). "Why are some of you different?" came back off_topic at 0.68.
+  for (const confidence of [0.9, 0.68]) {
+    const unsure = decideOutcome(g.answers, "off_topic", confidence);
+    assert.equal(unsure.action, "allow", `off_topic at ${confidence} passes`);
+    assert.equal(unsure.message, undefined, "the agent writes the reply, not the config");
+    assert.equal(unsure.hint, g.answers.off_topic!.hint, `off_topic at ${confidence} carries its hint`);
+  }
+
+  for (const [answer, confidence] of [["on_topic", 1], ["error", 0], ["skipped", 0]] as const) {
     const d = decideOutcome(g.answers, answer, confidence);
     assert.equal(d.action, "allow", `${answer} at ${confidence} should pass through`);
     assert.equal(d.message, undefined);

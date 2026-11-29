@@ -10,7 +10,8 @@ export interface Outcome {
   readonly then: "pass" | "reply";
   readonly min_confidence?: number; // for reply: only above this; below it the message passes
   readonly message?: string; // for reply: what the founder sees
-  readonly hint?: string; // for pass: extra guidance for the agent on this turn
+  readonly hint?: string; // for pass: extra guidance for the agent on this turn; for reply: the
+  // guidance when it passes because confidence was below min_confidence
 }
 
 export interface GuardrailConfig {

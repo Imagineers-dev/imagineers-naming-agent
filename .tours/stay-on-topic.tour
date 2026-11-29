@@ -22,19 +22,19 @@
     },
     {
       "file": "agents/naming/guardrails/stay-on-topic/guardrail.yaml",
-      "line": 38,
+      "line": 47,
       "title": "4. unclear passes, with a hint",
       "description": "👀 **Look here.** `unclear` has `then: pass` and a `hint`: guidance the agent gets on that turn to ask one specific follow-up question about what the founder wrote. It never sees the off-topic redirect. A timeout or failed check also passes, with no hint."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/load.ts",
-      "line": 25,
+      "line": 26,
       "title": "5. A bad config fails loudly",
       "description": "👀 **Look here.** `parseGuardrail` checks the YAML when the agent compiles: a missing question, fewer than two answers, a `block` entry that isn't one of the answers, or an unknown provider all stop the build with a clear message."
     },
     {
       "file": "agents/naming/agent/lib/guardrails/load.ts",
-      "line": 52,
+      "line": 53,
       "title": "6. Per-guardrail switches from its name",
       "description": "👀 **Look here.** `stay-on-topic` gets `STAY_ON_TOPIC_PROVIDER` and `STAY_ON_TOPIC_SHADOW`. A new guardrail gets its own pair automatically."
     },
@@ -148,7 +148,7 @@
     },
     {
       "file": "ui/src/Cards.ts",
-      "line": 46,
+      "line": 50,
       "title": "25. The verdict in the test bench",
       "description": "👀 **Look here.** The page's \"For evals\" drawer shows the latest verdict for the session, read from the agent's local log via Vite (`ui/vite.config.ts`). A redirect shows as a single nudge card (line 41)."
     },

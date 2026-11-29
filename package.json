@@ -22,7 +22,8 @@
     "test:rows": "node --test agents/naming/evals/lib/eval-row.test.mts",
     "gen:guardrails": "node scripts/gen-guardrails.mjs",
     "eval:followup": "node scripts/gen-guardrails.mjs && eve eval intake-follow-up --agent naming",
-    "eval:fast-redirect": "node scripts/gen-guardrails.mjs && eve eval fast-redirect --agent naming"
+    "eval:fast-redirect": "node scripts/gen-guardrails.mjs && eve eval fast-redirect --agent naming",
+    "test:ui": "node --test ui/reply.test.mts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",

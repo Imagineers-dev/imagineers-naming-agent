@@ -1,0 +1,60 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "Unsure off-topic messages: a short reply, shown as a message",
+  "steps": [
+    {
+      "file": "agents/naming/guardrails/stay-on-topic/guardrail.yaml",
+      "line": 34,
+      "title": "1. The gap: off topic, but not sure enough",
+      "description": "👀 **Look here.** Off topic only gets the fixed redirect above 0.9 confidence. \"Why are some of you different?\" came back off_topic at 0.68, so it passed to Opus with no guidance at all, and Opus wrote a long explanation with a bold heading.\n\n**Evals idea:** a threshold creates a third zone. Below it the check isn't silent: it still has an opinion, and you can use it."
+    },
+    {
+      "file": "agents/naming/guardrails/stay-on-topic/guardrail.yaml",
+      "line": 40,
+      "title": "2. A hint for the unsure zone",
+      "description": "👀 **Look here.** `off_topic` now has a `hint` too. Below `min_confidence` the message still goes to the agent, but with this guidance: if it isn't a naming request, answer in one or two plain sentences and steer back to naming. If it is a naming request after all, nothing changes. It's config, so you can tune the wording and rerun the eval."
+    },
+    {
+      "file": "agents/naming/agent/lib/guardrails/policy.ts",
+      "line": 20,
+      "title": "3. The decision table uses it",
+      "description": "👀 **Look here.** A `reply` answer below its threshold used to pass with nothing. Now it passes with its own hint, if the config has one. The offline test (`npm run test:rows`) pins this: off_topic at 0.9 and 0.68 carries the hint and never the redirect message."
+    },
+    {
+      "file": "agents/naming/agent/instructions.md",
+      "line": 5,
+      "title": "4. A backstop in the agent's own instructions",
+      "description": "👀 **Look here.** If the check errors or calls a meta question on_topic, the agent still knows the rule: don't answer questions that aren't about naming, including questions about itself, and don't use headings or lists in that reply.\n\n**Evals idea:** don't rely on one layer. The guardrail and the prompt each catch what the other misses, and each has its own eval."
+    },
+    {
+      "file": "ui/src/reply.ts",
+      "line": 21,
+      "title": "5. The page: what counts as a name",
+      "description": "👀 **Look here.** The page used to make a card from any bold list item, so \"**Different setups:**\" became name card 01. Now a bold item must look like a name: at most three words and not ending in a colon or a question mark."
+    },
+    {
+      "file": "ui/src/reply.ts",
+      "line": 26,
+      "title": "6. Cards only for a real list",
+      "description": "👀 **Look here.** A reply shows as name cards only if at least two names survive. One bold line inside an explanation isn't a set of options. Everything else is shown as a message."
+    },
+    {
+      "file": "ui/src/reply.ts",
+      "line": 34,
+      "title": "7. Other replies, as plain paragraphs",
+      "description": "👀 **Look here.** A reply that isn't names (the redirect, a follow-up question, anything else) is split into paragraphs, with the markdown bold and list markers removed."
+    },
+    {
+      "file": "ui/src/Cards.ts",
+      "line": 45,
+      "title": "8. The message box shows them stacked",
+      "description": "👀 **Look here.** The message box now shows one paragraph per block, stacked, instead of one long line with the `**` marks showing."
+    },
+    {
+      "file": "ui/reply.test.mts",
+      "line": 13,
+      "title": "9. The bad reply is a test case now",
+      "description": "👀 **Look here.** The exact reply from the deployed agent is an offline test: no name cards, two clean paragraphs. `npm run test:ui` runs it.\n\n**Evals idea:** every bug a person sees becomes a case, so it can't come back quietly."
+    }
+  ]
+}

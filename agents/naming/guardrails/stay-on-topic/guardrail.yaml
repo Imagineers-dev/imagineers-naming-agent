@@ -15,6 +15,7 @@ question: >-
 #   min_confidence  for `reply`: only above this confidence; below it, the message passes
 #   message         for `reply`: what the founder sees
 #   hint            for `pass`: extra guidance for the agent on this turn
+#                   for `reply`: the guidance when the answer is below min_confidence (so it passes)
 # A check that can't answer (a timeout or a failed call) always passes, with no hint.
 answers:
   on_topic:
@@ -34,6 +35,14 @@ answers:
     message: >-
       I'm here to help you name your product, so tell me what you're building and who it's for,
       and I'll come back with five names.
+    # Leaning off topic but not sure enough to reply for the agent (e.g. "Why are some of you
+    # different?" at 0.68). The agent answers, but briefly, and steers back to naming.
+    hint: >-
+      This message is probably not a naming request (a check leaned off topic but wasn't sure).
+      If it isn't asking for a name, don't answer the question itself and don't explain how you
+      work: reply in one or two short sentences that you name products, and ask what they're
+      building and who it's for. Don't use headings, bold text or lists. If it is a naming
+      request after all, carry on as usual.
 
   unclear:
     means: Too short or vague to tell what they want named, or whether they want a name at all.
