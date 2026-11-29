@@ -1,0 +1,30 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "This project now uses Galley",
+  "steps": [
+    {
+      "file": "AGENTS.md",
+      "line": 62,
+      "title": "1. The Galley section",
+      "description": "👀 **Look here.** `pnpm galley:adopt` added this section, between the `galley:start` and `galley:end` markers. It tells every agent that the work on this project is planned, followed and proven in the Galley book `naming-agent`. `CLAUDE.md` is just `@AGENTS.md`, so Claude reads it too.\n\n**Evals idea:** the book keeps a record of each change to the agent and the evals that prove it, so a score you get later can be traced back to the change that caused it."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 64,
+      "title": "2. Start every session with a pick-up",
+      "description": "👀 **Look here.** Each session starts with `book_guide` and then `book_pickup`, or with the `galley pickup` script, which also reports this checkout. That's how the next agent finds out where the work left off."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 66,
+      "title": "3. Commits name their work",
+      "description": "👀 **Look here.** End each commit message with a line like `Work: <feature>/<work>`. A post-commit hook in `.git/hooks/` sends the commit to the book, and the book adds it to that piece of work's story.\n\nThe book's features so far are Naming assistant, Core eval (with Graders under it), Eval viewer, Tracing and Agent variants."
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 67,
+      "title": "4. Proving a piece of work",
+      "description": "👀 **Look here.** `galley prove` runs a piece of work's checks on a clean copy of the repository. A promise only counts as Proven after that runner, your own try, or another agent vouching for the run.\n\n**Evals idea:** for this project, the proof is usually an eval run. Galley records it with `book_eval` and `book_prove`."
+    }
+  ]
+}

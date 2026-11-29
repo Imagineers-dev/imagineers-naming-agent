@@ -55,3 +55,14 @@ A setup may report `eve link` as a prerequisite; run it, then retry the continua
 ## Validate the change
 
 Run the validation the task requests. When it does not establish the behavior you changed, run the narrowest relevant check.
+
+<!-- galley:start -->
+## Galley
+
+This project's work is planned, followed and proven in Galley, in the book `naming-agent` (http://127.0.0.1:3300/naming-agent).
+
+- At the start of every session, call `book_guide` and follow the method it returns, then `book_pickup`. Or run
+  `~/.config/galley/bin/galley pickup --book naming-agent --repo naming-agent-eve`, which also reports this checkout.
+- Name the work in the last paragraph of every commit: `Work: <feature>/<work>`.
+- Prove a piece of work's promises: `~/.config/galley/bin/galley prove work:<feature>/<work> --book naming-agent --repo naming-agent-eve`.
+<!-- galley:end -->
