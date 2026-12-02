@@ -1,0 +1,72 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "ClickHouse: where runs, verdicts and eval results are kept",
+  "steps": [
+    {
+      "file": "db/clickhouse.ts",
+      "line": 1,
+      "title": "1. One client, no new dependency",
+      "description": "👀 **Look here.** `db/` is a new module of its own, apart from the agent and the guardrail work. The client is three functions over ClickHouse's HTTP interface with plain `fetch`, so nothing is added to `package.json` or the deployed bundle.\n\n**Evals idea:** a score only means something next to other scores. One shared store for runs, verdicts and eval results lets you line up today's run with last week's in one SQL query, instead of opening files one run at a time."
+    },
+    {
+      "file": "db/clickhouse.ts",
+      "line": 26,
+      "title": "2. Connection settings only from .env",
+      "description": "👀 **Look here.** `CLICKHOUSE_URL` and `CLICKHOUSE_PASSWORD` are required; `CLICKHOUSE_USER` defaults to `default` and `CLICKHOUSE_DATABASE` to `naming_agent`. A missing value fails with the variable's name, never its value. `describe()` prints the host only, so logs never carry the password.\n\nFor ClickHouse Cloud, `CLICKHOUSE_URL` is the HTTPS endpoint from the service's Connect dialog, e.g. `https://abc123.eu-west-1.aws.clickhouse.cloud:8443`."
+    },
+    {
+      "file": "db/clickhouse.ts",
+      "line": 58,
+      "title": "3. Values are bound, never spliced into SQL",
+      "description": "👀 **Look here.** Every call is one POST. Parameters go as `param_<name>` and fill `{name:Type}` placeholders in the SQL, so a brief or a name with a quote in it can't break or change a query.\n\nExample: `query(c, 'SELECT * FROM agent_runs WHERE source = {src:String}', { src: 'eval' })`."
+    },
+    {
+      "file": "db/clickhouse.ts",
+      "line": 100,
+      "title": "4. Inserts are batched by the server",
+      "description": "👀 **Look here.** ClickHouse prefers few, large inserts. The agent will log one row at a time (one verdict per message), so `async_insert` asks the server to buffer small inserts and write them together. `wait_for_async_insert=1` still waits until the row is safe, so an eval that reads right after writing sees its rows."
+    },
+    {
+      "file": "db/migrate.ts",
+      "line": 33,
+      "title": "5. Migrations: one statement per request",
+      "description": "👀 **Look here.** Each `db/migrations/NNNN_name.sql` file runs once, in name order. The HTTP interface takes one statement per request, so a file is split on semicolons that end a line. Try `node db/migrate.ts --dry-run` to see exactly what will run, with no connection."
+    },
+    {
+      "file": "db/migrate.ts",
+      "line": 72,
+      "title": "6. An applied migration is never edited",
+      "description": "👀 **Look here.** Each applied file is recorded in `schema_migrations` with a checksum. If you edit a file that already ran, the script stops instead of leaving your database different from a fresh one. Change a table by adding the next numbered file (e.g. `0006_add_column.sql` with `ALTER TABLE ... ADD COLUMN`)."
+    },
+    {
+      "file": "db/migrations/0001_agent_runs.sql",
+      "line": 23,
+      "title": "7. agent_runs: one row per brief, kept 90 days",
+      "description": "👀 **Look here.** Every run from the bench, an eval or the live app, with the variant, model, git sha, tokens and cost. That's what lets an eval compare prompt variants (the ablations folder) on cost as well as quality.\n\nThe brief is the founder's idea, so the TTL deletes rows after 90 days. Whether briefs should be stored at all is an open question in Galley (brief privacy)."
+    },
+    {
+      "file": "db/migrations/0002_generated_names.sql",
+      "line": 14,
+      "title": "8. generated_names: the five names, in order",
+      "description": "👀 **Look here.** One row per name, keyed by `run_id` and `position`. `domain` and `domain_free` stay empty until the domain check exists.\n\n**Evals idea:** with names in a table, questions like \"how often does the same name come back across briefs?\" (a sign of mode collapse) become one GROUP BY."
+    },
+    {
+      "file": "db/migrations/0003_guardrail_verdicts.sql",
+      "line": 12,
+      "title": "9. guardrail_verdicts: matches the guardrail's log",
+      "description": "👀 **Look here.** The columns mirror the line the Stay on topic guardrail already writes to `verdicts.jsonl`, so wiring it here later is a copy, not a redesign. The message is never stored, only its length.\n\n**Evals idea:** `provider` and `confidence` let you compare Jev and OpenAI on the same messages, and find the low-confidence verdicts worth labelling by hand."
+    },
+    {
+      "file": "db/migrations/0004_eval_results.sql",
+      "line": 16,
+      "title": "10. eval_results: one row per case and grader",
+      "description": "👀 **Look here.** The table you'll query most. One row per (eval run, case, grader), with the grader's kind (code, judge or human) and judge model. `details` is free JSON text, so a new grader needs no migration.\n\n**Evals idea:** judge calibration is a join: put human labels in as `grader_kind = 'human'`, then count where the judge and the human disagree."
+    },
+    {
+      "file": "db/migrations/0005_name_pool.sql",
+      "line": 13,
+      "title": "11. name_pool: names with embeddings",
+      "description": "👀 **Look here.** One row per name; `ReplacingMergeTree` keeps the newest version of a name (read with `FINAL`). The `vector_similarity` index (HNSW, cosine) finds past names close to a new brief's embedding. 1536 is the size of OpenAI `text-embedding-3-small`; change it before the first insert if you pick another embedding model.\n\nThere's no 'claimed' status here on purpose: ClickHouse has no unique constraints or transactions, so \"a name is never promised to two founders\" is left as an open choice in Galley."
+    }
+  ]
+}
